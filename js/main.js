@@ -226,11 +226,112 @@ function wire(){
   // sincronização entre abas (cards/estoque ao vivo)
   window.addEventListener("storage", e=>{ if(e.key && e.key.indexOf("pdv:")===0) reloadFromStorage(); });
 
-  // vendas: expandir
+  // vendas: expandir / excluir
   $("salesList").addEventListener("click", e=>{
-    const head=e.target.closest("[data-toggle]"); if(!head) return;
-    head.closest(".sale").classList.toggle("open");
+    const head=e.target.closest("[data-toggle]");
+    if(head){
+      head.closest(".sale").classList.toggle("open");
+      return;
+    }
+    const btn = e.target.closest("[data-act='deletesale']");
+    if(btn){
+      const id = btn.dataset.id;
+      if(state.user && state.user.role === "gerente"){
+        askConfirm(
+          "Excluir venda",
+          "Tem certeza que deseja excluir esta venda? O estoque dos itens vendidos será devolvido.",
+          () => deleteSale(id),
+          "Excluir"
+        );
+      } else {
+        toast("Apenas gerentes podem excluir vendas", "bad");
+      }
+    }
   });
+
+  // Módulo Fiado / Crediário
+  if($("tabFiado")) $("tabFiado").addEventListener("click", ()=>switchTab("fiado"));
+
+  if($("fiadoSearch")){
+    $("fiadoSearch").addEventListener("input", e=>{
+      const q = e.target.value;
+      const resEl = $("fiadoResults");
+      if(!resEl) return;
+      if(!q.trim()){ resEl.style.display="none"; return; }
+      const matches = searchCreditoCliente(q);
+      if(!matches.length){
+        resEl.innerHTML = '<div style="padding:6px;font-size:12px;color:var(--muted)">Nenhum cliente encontrado.</div>';
+      }else{
+        resEl.innerHTML = matches.map(c => `
+          <div class="search-item" data-id="${c.id}" style="padding:6px;border-bottom:1px solid var(--line);cursor:pointer">
+            <b>${escapeHtml(c.nome)}</b> <small style="color:var(--muted)">${c.cpf ? "CPF: "+escapeHtml(c.cpf) : ""}</small>
+            <div style="font-size:11px">Limite: ${money(c.limite_total)} · Devedor: ${money(c.saldo_devedor_atual)}</div>
+          </div>
+        `).join("");
+      }
+      resEl.style.display = "block";
+    });
+
+    $("fiadoResults").addEventListener("click", e=>{
+      const item = e.target.closest(".search-item");
+      if(!item) return;
+      const id = item.dataset.id;
+      const c = DB.creditoClientes.find(x => x.id === id);
+      if(!c) return;
+      selectedFiadoClienteId = c.id;
+      $("fiadoSearch").value = c.nome;
+      $("fiadoResults").style.display = "none";
+      $("fiadoClienteInfo").innerHTML = `
+        <div style="padding:8px;background:var(--card-bg, #f5f5f5);border-radius:8px;font-size:12.5px">
+          <div><b>Cliente:</b> ${escapeHtml(c.nome)} (${c.status})</div>
+          <div><b>Limite Total:</b> ${money(c.limite_total)}</div>
+          <div><b>Saldo Devedor Atual:</b> ${money(c.saldo_devedor_atual)}</div>
+          <div><b>Disponível:</b> <b style="color:var(--ok)">${money(Math.max(0, c.limite_total - c.saldo_devedor_atual))}</b></div>
+        </div>
+      `;
+    });
+  }
+
+  if($("fc_btn_save")) $("fc_btn_save").addEventListener("click", saveClienteCreditoForm);
+  if($("fc_btn_cancel")) $("fc_btn_cancel").addEventListener("click", resetClienteForm);
+  if($("fiadoClienteList")){
+    $("fiadoClienteList").addEventListener("click", e=>{
+      const b=e.target.closest("[data-act='editcliente']");
+      if(b) editClienteCredito(b.dataset.id);
+    });
+  }
+
+  if($("fiadoFilter")){
+    $("fiadoFilter").addEventListener("click", e=>{
+      const b=e.target.closest("button"); if(!b) return;
+      $("fiadoFilter").querySelectorAll("button").forEach(x=>x.classList.toggle("active", x===b));
+      fiadoContaFilter = b.dataset.f || "todos";
+      renderFiadoContas();
+    });
+  }
+
+  if($("fiadoContaList")){
+    $("fiadoContaList").addEventListener("click", e=>{
+      const bBaixa = e.target.closest("[data-act='baixa']");
+      const bAdiar = e.target.closest("[data-act='adiar']");
+      if(bBaixa) openBaixaModal(bBaixa.dataset.id);
+      if(bAdiar) openAdiarModal(bAdiar.dataset.id);
+    });
+  }
+
+  if($("baixaClose")) $("baixaClose").addEventListener("click", ()=>$("baixaModal").classList.remove("show"));
+  if($("baixaConfirm")) $("baixaConfirm").addEventListener("click", confirmarBaixa);
+  if($("baixaMetodo")){
+    $("baixaMetodo").addEventListener("click", e=>{
+      const b=e.target.closest("button");
+      if(b) selectBaixaMetodo(b.dataset.m);
+    });
+  }
+  if($("baixaModal")) $("baixaModal").addEventListener("click", e=>{ if(e.target.id==="baixaModal") $("baixaModal").classList.remove("show"); });
+
+  if($("adiarClose")) $("adiarClose").addEventListener("click", ()=>$("adiarModal").classList.remove("show"));
+  if($("adiarConfirm")) $("adiarConfirm").addEventListener("click", confirmarAdiar);
+  if($("adiarModal")) $("adiarModal").addEventListener("click", e=>{ if(e.target.id==="adiarModal") $("adiarModal").classList.remove("show"); });
 
   // teclado manual
   $("keypad").addEventListener("click", e=>{
@@ -260,7 +361,7 @@ function wire(){
     if(e.key!=="Escape") return;
     if($("confirmModal").classList.contains("show")){ closeConfirm(); return; }
     if($("scanModal").classList.contains("show")){ closeScanModal(); return; }
-    ["payModal","receiptModal","manualModal","restockModal","cashModal","prodModal","prefsModal"].forEach(id=>{ const m=$(id); if(m && m.classList.contains("show")) m.classList.remove("show"); });
+    ["payModal","receiptModal","manualModal","restockModal","cashModal","prodModal","prefsModal","baixaModal","adiarModal"].forEach(id=>{ const m=$(id); if(m && m.classList.contains("show")) m.classList.remove("show"); });
   });
 
   // bloqueia gestos/zoom residuais
@@ -272,11 +373,14 @@ function switchTab(which){
   $("tabEstoque").classList.toggle("active",which==="estoque");
   $("tabVendas").classList.toggle("active",which==="vendas");
   $("tabUsuarios").classList.toggle("active",which==="usuarios");
+  if($("tabFiado")) $("tabFiado").classList.toggle("active",which==="fiado");
   $("panelEstoque").classList.toggle("is-active",which==="estoque");
   $("panelVendas").classList.toggle("is-active",which==="vendas");
   $("panelUsuarios").classList.toggle("is-active",which==="usuarios");
+  if($("panelFiado")) $("panelFiado").classList.toggle("is-active",which==="fiado");
   if(which==="estoque") renderStock();
   else if(which==="vendas"){ renderSales(); renderCashHist(); }
+  else if(which==="fiado"){ if(typeof renderFiado==="function") renderFiado(); }
   else renderUsers();
 }
 

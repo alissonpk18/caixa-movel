@@ -502,3 +502,250 @@ begin
 end;
 $$;
 grant execute on function public.set_stock(text, integer) to authenticated;
+
+-- ---------------------------------------------------------------------
+-- cancel_sale: Exclui a venda e devolve os itens ao estoque de forma atômica
+-- ---------------------------------------------------------------------
+create or replace function public.cancel_sale(p_sale_id text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_store uuid := public.my_store_id();
+  v_sale record;
+  item jsonb;
+begin
+  if v_store is null then
+    raise exception 'sem empresa vinculada';
+  end if;
+
+  -- 1. Localiza a venda para obter os itens vendidos
+  select * into v_sale from public.sales 
+    where store_id = v_store and id = p_sale_id;
+    
+  if not found then
+    return; -- Venda não encontrada ou já excluída
+  end if;
+
+  -- 2. Habilita temporariamente a alteração direta da quantidade de estoque
+  perform set_config('app.allow_qty_update', 'true', true);
+
+  -- 3. Devolve cada item ao estoque do produto correspondente
+  for item in select * from jsonb_array_elements(coalesce(v_sale.data->'items', '[]'::jsonb)) loop
+    update public.products
+      set qty = qty + coalesce((item->>'qty')::integer, 0)
+      where store_id = v_store and code = item->>'code';
+  end loop;
+
+  -- 4. Exclui a venda da tabela de vendas
+  delete from public.sales 
+    where store_id = v_store and id = p_sale_id;
+end;
+$$;
+
+grant execute on function public.cancel_sale(text) to authenticated;
+
+-- ---------------------------------------------------------------------
+-- MÓDULO FIADO / CREDIÁRIO PROPRIC
+-- ---------------------------------------------------------------------
+
+-- Clientes habilitados para crédito
+create table if not exists public.credito_clientes (
+  id                  uuid primary key default gen_random_uuid(),
+  store_id            uuid not null references public.stores(id) on delete cascade,
+  nome                text not null,
+  cpf                 text,
+  telefone            text,
+  limite_total        numeric(12,2) not null default 0.00,
+  saldo_devedor_atual numeric(12,2) not null default 0.00,
+  status              text not null default 'ATIVO', -- ATIVO, BLOQUEADO, INATIVO
+  permite_fiado       boolean not null default false,
+  created_at          timestamptz not null default now(),
+  updated_at          timestamptz not null default now()
+);
+create index if not exists credito_clientes_store on public.credito_clientes(store_id);
+
+-- Contas a receber (Faturas / Fiados)
+create table if not exists public.credito_contas (
+  id              uuid primary key default gen_random_uuid(),
+  store_id        uuid not null references public.stores(id) on delete cascade,
+  venda_id        text,
+  cliente_id      uuid not null references public.credito_clientes(id) on delete cascade,
+  valor_original  numeric(12,2) not null,
+  valor_pendente  numeric(12,2) not null,
+  data_compra     timestamptz not null default now(),
+  data_vencimento date not null,
+  status          text not null default 'PENDENTE', -- PENDENTE, PAGO_PARCIAL, PAGO, ATRASADO, RENEGOCIADO
+  observacoes     text,
+  updated_at      timestamptz not null default now()
+);
+create index if not exists credito_contas_store_status on public.credito_contas(store_id, status);
+create index if not exists credito_contas_cliente on public.credito_contas(cliente_id);
+
+-- Histórico de pagamentos (baixas)
+create table if not exists public.credito_pagamentos (
+  id                uuid primary key default gen_random_uuid(),
+  store_id          uuid not null references public.stores(id) on delete cascade,
+  conta_receber_id  uuid not null references public.credito_contas(id) on delete cascade,
+  valor_pago        numeric(12,2) not null,
+  data_pagamento    timestamptz not null default now(),
+  metodo_pagamento  text not null default 'DINHEIRO', -- DINHEIRO, PIX, CARTAO
+  operador_id       text not null default ''
+);
+create index if not exists credito_pagamentos_conta on public.credito_pagamentos(conta_receber_id);
+
+-- Row Level Security
+alter table public.credito_clientes   enable row level security;
+alter table public.credito_contas     enable row level security;
+alter table public.credito_pagamentos enable row level security;
+
+drop policy if exists "own credito_clientes" on public.credito_clientes;
+create policy "own credito_clientes" on public.credito_clientes
+  for all to authenticated
+  using (store_id = public.my_store_id() or public.is_admin())
+  with check (store_id = public.my_store_id() or public.is_admin());
+
+drop policy if exists "own credito_contas" on public.credito_contas;
+create policy "own credito_contas" on public.credito_contas
+  for all to authenticated
+  using (store_id = public.my_store_id() or public.is_admin())
+  with check (store_id = public.my_store_id() or public.is_admin());
+
+drop policy if exists "own credito_pagamentos" on public.credito_pagamentos;
+create policy "own credito_pagamentos" on public.credito_pagamentos
+  for all to authenticated
+  using (store_id = public.my_store_id() or public.is_admin())
+  with check (store_id = public.my_store_id() or public.is_admin());
+
+-- Triggers de updated_at
+drop trigger if exists credito_clientes_touch on public.credito_clientes;
+create trigger credito_clientes_touch before update on public.credito_clientes
+  for each row execute function public.touch_updated_at();
+
+drop trigger if exists credito_contas_touch on public.credito_contas;
+create trigger credito_contas_touch before update on public.credito_contas
+  for each row execute function public.touch_updated_at();
+
+-- RPC: Registra venda no fiado
+create or replace function public.apply_fiado_venda(p_venda jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_store uuid := public.my_store_id();
+  v_cliente_id uuid := (p_venda->>'cliente_id')::uuid;
+  v_valor numeric(12,2) := coalesce((p_venda->>'total')::numeric, 0);
+  v_vencimento date := (p_venda->>'data_vencimento')::date;
+  v_venda_id text := p_venda->>'id';
+  v_conta_id uuid := coalesce((p_venda->>'conta_id')::uuid, gen_random_uuid());
+begin
+  if v_store is null then
+    raise exception 'sem empresa vinculada';
+  end if;
+
+  -- 1. Insere registro de conta a receber se não existir
+  insert into public.credito_contas (
+    id, store_id, venda_id, cliente_id, valor_original, valor_pendente, data_compra, data_vencimento, status
+  ) values (
+    v_conta_id, v_store, v_venda_id, v_cliente_id, v_valor, v_valor, now(), v_vencimento, 'PENDENTE'
+  ) on conflict (id) do nothing;
+
+  if found then
+    -- 2. Atualiza saldo devedor do cliente
+    update public.credito_clientes
+      set saldo_devedor_atual = saldo_devedor_atual + v_valor
+      where store_id = v_store and id = v_cliente_id;
+  end if;
+end;
+$$;
+grant execute on function public.apply_fiado_venda(jsonb) to authenticated;
+
+-- RPC: Registra pagamento (baixa) no fiado
+create or replace function public.apply_fiado_pagamento(p_pagamento jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_store uuid := public.my_store_id();
+  v_conta_id uuid := (p_pagamento->>'conta_receber_id')::uuid;
+  v_pag_id uuid := coalesce((p_pagamento->>'id')::uuid, gen_random_uuid());
+  v_valor numeric(12,2) := coalesce((p_pagamento->>'valor_pago')::numeric, 0);
+  v_metodo text := coalesce(p_pagamento->>'metodo_pagamento', 'DINHEIRO');
+  v_operador text := coalesce(p_pagamento->>'operador_id', '');
+  v_conta record;
+begin
+  if v_store is null then
+    raise exception 'sem empresa vinculada';
+  end if;
+
+  select * into v_conta from public.credito_contas where store_id = v_store and id = v_conta_id;
+  if not found then
+    raise exception 'conta não encontrada';
+  end if;
+
+  insert into public.credito_pagamentos (
+    id, store_id, conta_receber_id, valor_pago, data_pagamento, metodo_pagamento, operador_id
+  ) values (
+    v_pag_id, v_store, v_conta_id, v_valor, now(), v_metodo, v_operador
+  ) on conflict (id) do nothing;
+
+  if found then
+    declare
+      v_novo_pendente numeric(12,2) := greatest(0, v_conta.valor_pendente - v_valor);
+      v_novo_status text := case when v_novo_pendente <= 0 then 'PAGO' else 'PAGO_PARCIAL' end;
+    begin
+      update public.credito_contas
+        set valor_pendente = v_novo_pendente, status = v_novo_status
+        where store_id = v_store and id = v_conta_id;
+
+      update public.credito_clientes
+        set saldo_devedor_atual = greatest(0, saldo_devedor_atual - v_valor)
+        where store_id = v_store and id = v_conta.cliente_id;
+    end;
+  end if;
+end;
+$$;
+grant execute on function public.apply_fiado_pagamento(jsonb) to authenticated;
+
+-- RPC: Sincronização e verificação de vencimentos
+create or replace function public.sync_fiado_status()
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_store uuid := public.my_store_id();
+begin
+  if v_store is null then
+    return;
+  end if;
+
+  -- 1. Atualiza status de faturas vencidas para ATRASADO
+  update public.credito_contas
+    set status = 'ATRASADO'
+    where store_id = v_store 
+      and status in ('PENDENTE', 'PAGO_PARCIAL') 
+      and data_vencimento < current_date;
+
+  -- 2. Bloqueia clientes com faturas em atraso
+  update public.credito_clientes
+    set status = 'BLOQUEADO'
+    where store_id = v_store 
+      and status = 'ATIVO'
+      and id in (
+        select distinct cliente_id 
+        from public.credito_contas 
+        where store_id = v_store and status = 'ATRASADO'
+      );
+end;
+$$;
+grant execute on function public.sync_fiado_status() to authenticated;
+
+

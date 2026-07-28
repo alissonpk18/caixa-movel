@@ -48,7 +48,7 @@ let cloudApplying = false;  // aplicando um pull: não re-marcar como sujo
    (achado A-03), geridos pelo console admin ou (só para novos caixas)
    pela gerência via RPC create_operator; nunca por upsert direto do
    aparelho, que o RLS bloqueia. */
-const cloudDirty = { products:false, sales:false, stock:false, cashEvents:false, settings:false };
+const cloudDirty = { products:false, sales:false, stock:false, cashEvents:false, settings:false, fiadoClientes:false, fiadoContas:false, fiadoPagamentos:false };
 let cloudPushT = null;
 
 function cloudEnabled(){
@@ -190,11 +190,14 @@ function cloudMarkDirty(kind){
 
 async function cloudPush(){
   if(!cloudOn() || !navigator.onLine) return;
-  if(cloudDirty.products){   await cloudPushProducts();   cloudDirty.products=false; }
-  if(cloudDirty.sales){      await cloudPushSales();       cloudDirty.sales=false; }
-  if(cloudDirty.stock){      await cloudPushStock();       cloudDirty.stock=false; }
-  if(cloudDirty.cashEvents){ await cloudPushCashEvents();  cloudDirty.cashEvents=false; }
-  if(cloudDirty.settings){   await cloudPushKV("settings"); cloudDirty.settings=false; }
+  if(cloudDirty.products){        await cloudPushProducts();        cloudDirty.products=false; }
+  if(cloudDirty.sales){           await cloudPushSales();           cloudDirty.sales=false; }
+  if(cloudDirty.stock){           await cloudPushStock();           cloudDirty.stock=false; }
+  if(cloudDirty.cashEvents){      await cloudPushCashEvents();      cloudDirty.cashEvents=false; }
+  if(cloudDirty.settings){        await cloudPushKV("settings");     cloudDirty.settings=false; }
+  if(cloudDirty.fiadoClientes){   await cloudPushFiadoClientes();   cloudDirty.fiadoClientes=false; }
+  if(cloudDirty.fiadoContas){     await cloudPushFiadoVendas();     cloudDirty.fiadoContas=false; }
+  if(cloudDirty.fiadoPagamentos){ await cloudPushFiadoPagamentos(); cloudDirty.fiadoPagamentos=false; }
 }
 
 /* metadados (nome/preço/custo/validade) + inserção de produto novo.
@@ -227,6 +230,19 @@ async function cloudPushProducts(){
    antiga janela "desde a última vez, com 1h de sobreposição", que
    dependia do relógio do aparelho e podia deixar vendas para trás. */
 async function cloudPushSales(){
+  // 1. Processar Deleções pendentes primeiro
+  const pendingDeletes = (await sget("pdv:cloudPendingSalesDeletions")) || [];
+  for(let i = 0; i < pendingDeletes.length; i++){
+    const id = pendingDeletes[i];
+    const { error } = await sbClient.rpc("cancel_sale", { p_sale_id: id });
+    if(error){
+      await sset("pdv:cloudPendingSalesDeletions", pendingDeletes.slice(i));
+      throw error;
+    }
+  }
+  await sset("pdv:cloudPendingSalesDeletions", []);
+
+  // 2. Processar novas vendas
   const pending = (await sget("pdv:cloudPendingSales")) || [];
   for(let i=0;i<pending.length;i++){
     const sale = DB.sales.find(s=>s.id===pending[i]);
@@ -265,6 +281,26 @@ async function cloudEnqueueSale(id){
   try{
     const list = (await sget("pdv:cloudPendingSales")) || [];
     if(!list.includes(id)){ list.push(id); await sset("pdv:cloudPendingSales", list); }
+  }catch(e){}
+  cloudMarkDirty("sales");
+}
+/* chamado por js/sale.js ao excluir uma venda. */
+async function cloudEnqueueSaleDeletion(id){
+  if(!cloudEnabled()) return;
+  try{
+    // Se a venda excluída ainda não foi enviada para a nuvem, basta removê-la da fila de novas vendas
+    let pendingSales = (await sget("pdv:cloudPendingSales")) || [];
+    if(pendingSales.includes(id)){
+      pendingSales = pendingSales.filter(x => x !== id);
+      await sset("pdv:cloudPendingSales", pendingSales);
+      return;
+    }
+    // Caso contrário, enfileira a deleção
+    const list = (await sget("pdv:cloudPendingSalesDeletions")) || [];
+    if(!list.includes(id)){
+      list.push(id);
+      await sset("pdv:cloudPendingSalesDeletions", list);
+    }
   }catch(e){}
   cloudMarkDirty("sales");
 }
@@ -314,6 +350,67 @@ async function cloudCreateOperator(newUser){
     await cloudPull();
     return { ok:true };
   }catch(e){ return { error:"Sem conexão com a nuvem — tente de novo." }; }
+}
+
+async function cloudPushFiadoClientes(){
+  if(!cloudOn()) return;
+  const rows = DB.creditoClientes.map(c => ({
+    id: c.id,
+    store_id: cloudStoreId,
+    nome: c.nome,
+    cpf: c.cpf || null,
+    telefone: c.telefone || null,
+    limite_total: c.limite_total,
+    saldo_devedor_atual: c.saldo_devedor_atual,
+    status: c.status,
+    permite_fiado: c.permite_fiado
+  }));
+  if(rows.length){
+    const { error } = await sbClient.from("credito_clientes").upsert(rows);
+    if(error) throw error;
+  }
+}
+
+async function cloudEnqueueFiadoVenda(conta){
+  if(!cloudEnabled()) return;
+  try{
+    const list = (await sget("pdv:cloudPendingFiadoVendas")) || [];
+    list.push(conta);
+    await sset("pdv:cloudPendingFiadoVendas", list);
+  }catch(e){}
+  cloudMarkDirty("fiadoContas");
+}
+
+async function cloudPushFiadoVendas(){
+  if(!cloudOn()) return;
+  const pending = (await sget("pdv:cloudPendingFiadoVendas")) || [];
+  for(let i=0; i<pending.length; i++){
+    const conta = pending[i];
+    const { error } = await sbClient.rpc("apply_fiado_venda", { p_venda: conta });
+    if(error){ await sset("pdv:cloudPendingFiadoVendas", pending.slice(i)); throw error; }
+  }
+  await sset("pdv:cloudPendingFiadoVendas", []);
+}
+
+async function cloudEnqueueFiadoPagamento(pagamento){
+  if(!cloudEnabled()) return;
+  try{
+    const list = (await sget("pdv:cloudPendingFiadoPagamentos")) || [];
+    list.push(pagamento);
+    await sset("pdv:cloudPendingFiadoPagamentos", list);
+  }catch(e){}
+  cloudMarkDirty("fiadoPagamentos");
+}
+
+async function cloudPushFiadoPagamentos(){
+  if(!cloudOn()) return;
+  const pending = (await sget("pdv:cloudPendingFiadoPagamentos")) || [];
+  for(let i=0; i<pending.length; i++){
+    const pag = pending[i];
+    const { error } = await sbClient.rpc("apply_fiado_pagamento", { p_pagamento: pag });
+    if(error){ await sset("pdv:cloudPendingFiadoPagamentos", pending.slice(i)); throw error; }
+  }
+  await sset("pdv:cloudPendingFiadoPagamentos", []);
 }
 
 async function cloudPushKV(key){
@@ -402,7 +499,7 @@ async function cloudPull(){
     ? base.gt("at", mark).order("at",{ascending:true})   // backlog novo: mais antigo primeiro
     : base.order("at",{ascending:false});                 // primeira vez: as 5000 mais recentes
 
-  const [pr, sl, kv, ops, ce, sn] = await Promise.all([
+  const [pr, sl, kv, ops, ce, sn, fcCl, fcCt] = await Promise.all([
     sbClient.from("products").select("code,name,price,cost,qty,exp").eq("store_id",cloudStoreId),
     salesQuery,
     sbClient.from("kv").select("key,value").eq("store_id",cloudStoreId),
@@ -411,10 +508,15 @@ async function cloudPull(){
     /* opcional: bancos ainda sem a migração da função my_store_name()
        não podem derrubar login/sincronização por causa só do nome de
        exibição da empresa — erro aqui é tratado à parte, nunca lançado. */
-    Promise.resolve(sbClient.rpc("my_store_name")).catch(e=>({data:null, error:e}))
+    Promise.resolve(sbClient.rpc("my_store_name")).catch(e=>({data:null, error:e})),
+    sbClient.from("credito_clientes").select("*").eq("store_id",cloudStoreId),
+    sbClient.from("credito_contas").select("*").eq("store_id",cloudStoreId)
   ]);
-  const err = pr.error || sl.error || kv.error || ops.error || ce.error;
+  const err = pr.error || sl.error || kv.error || ops.error || ce.error || (fcCl && fcCl.error) || (fcCt && fcCt.error);
   if(err) throw err;
+
+  // Chama RPC remota de sync fiado em segundo plano se disponível
+  try{ sbClient.rpc("sync_fiado_status").catch(()=>{}); }catch(e){}
 
   const kvMap = {};
   (kv.data||[]).forEach(r=>{ kvMap[r.key]=r.value; });
@@ -441,11 +543,15 @@ async function cloudPull(){
       username:o.username, name:o.name, role:o.role, canAddStock:o.can_add_stock, passHash:o.pass_hash
     })));
 
+    if(fcCl && fcCl.data && typeof sanitizeCreditoClientes === "function"){
+      DB.creditoClientes = sanitizeCreditoClientes(fcCl.data);
+    }
+    if(fcCt && fcCt.data && typeof sanitizeCreditoContas === "function"){
+      DB.creditoContas = sanitizeCreditoContas(fcCt.data);
+    }
+    if(typeof syncFiadoStatusLocal === "function") syncFiadoStatusLocal();
+
     // caixa (achado A-06): reconstrói reproduzindo os eventos em ordem.
-    // kv.cash só é lido como ponte de migração — enquanto nenhum evento
-    // ainda existe (loja que abriu caixa antes desta mudança), evita
-    // "esquecer" uma sessão aberta; assim que o próximo evento acontecer
-    // (sangria, reforço, fechamento), os eventos passam a mandar.
     const cashEvents = (ce.data||[]).slice().sort((a,b)=> a.at.localeCompare(b.at));
     if(cashEvents.length) DB.cash = reconstructCash(cashEvents);
     else if(kvMap.cash)   DB.cash = sanitizeCash(kvMap.cash) || DB.cash;
@@ -453,6 +559,7 @@ async function cloudPull(){
     if(kvMap.settings) applySettings(kvMap.settings);
     if(typeof sn.data === "string") settings.storeName = sn.data.trim();
     await saveProducts(); await saveSales(); await saveUsers(); await saveCash(); await saveSettings();
+    await saveCreditoClientes(); await saveCreditoContas();
   }finally{ cloudApplying = false; }
   cloudReconcileSession();
   cloudRefreshUI();
@@ -517,5 +624,6 @@ function cloudRefreshUI(){
     if(state.user && $("gerente").classList.contains("is-active")) renderManager();
     if(state.user && $("indicadores").classList.contains("is-active")) renderDashboard();
     if(state.user && $("operador").classList.contains("is-active")) renderCart();
+    if(state.user && typeof renderFiado === "function") renderFiado();
   }catch(e){}
 }

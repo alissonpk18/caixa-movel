@@ -253,6 +253,7 @@
   .stat.wide .v{font-size:32px;color:var(--ok)}
   .stat.bad .v{color:var(--bad)}
   .stat.warn .v{color:var(--warn)}
+  .stat .d{font-size:11px;font-weight:550;color:var(--muted);margin-top:6px;line-height:1.35}
 
   /* navegação secundária: só texto com opacidade + border-bottom ativa
      (sem pílula cinza concorrendo com a ação principal da tela) */
@@ -402,8 +403,8 @@
      PAGAMENTO + COMPROVANTE (Fase 2)
      ============================================================ */
   .pay-total{font-family:var(--mono);font-size:34px;font-weight:800;text-align:center;margin:2px 0 14px;letter-spacing:-1px}
-  .pay-methods{display:flex;gap:8px;margin-bottom:14px}
-  .pay-methods button{flex:1;min-height:48px;border-radius:12px;background:var(--bg);font-weight:700;font-size:14px;color:var(--muted);border:1.5px solid var(--line)}
+  .pay-methods{display:flex;gap:6px;margin-bottom:14px}
+  .pay-methods button{flex:1;min-height:48px;border-radius:12px;background:var(--bg);font-weight:700;font-size:13px;color:var(--muted);border:1.5px solid var(--line);padding:0 2px;white-space:nowrap;display:flex;align-items:center;justify-content:center}
   .pay-methods button.active{background:var(--brand);color:#fff;border-color:var(--brand)}
   .pay-cash label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:0 0 6px 2px}
   .pay-cash input{width:100%;height:var(--tap);border:1.5px solid var(--line);border-radius:14px;padding:0 16px;

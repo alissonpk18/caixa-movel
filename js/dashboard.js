@@ -141,14 +141,12 @@ function stockSectionHtml(){
   return `
     <div class="sectitle" style="margin-top:20px">Estoque</div>
     <div class="dash-kpis">
-      <div class="stat wide"><div class="k">Valor em estoque (custo)</div><div class="v">${money(val.costValue)}</div></div>
-      <div class="stat"><div class="k">Valor em estoque (venda)</div><div class="v">${money(val.retailValue)}</div></div>
-      <div class="stat"><div class="k">Margem média</div><div class="v">${val.margin==null?"—":val.margin.toFixed(0)+"%"}</div></div>
-      <div class="stat${alerts.outOfStock?" bad":""}"><div class="k">Em ruptura</div><div class="v">${alerts.outOfStock}</div></div>
-      <div class="stat${alerts.lowStock?" warn":""}"><div class="k">Estoque baixo</div><div class="v">${alerts.lowStock}</div></div>
-      <div class="stat${expired?" bad":""}"><div class="k">Vencidos</div><div class="v">${expired}</div></div>
-      <div class="stat${soon?" warn":""}"><div class="k">A vencer</div><div class="v">${soon}</div></div>
-      <div class="stat"><div class="k">Giro (14 dias)</div><div class="v">${turnover.toFixed(2)}×</div></div>
+      <div class="stat"><div class="k">Margem média</div><div class="v">${val.margin==null?"—":val.margin.toFixed(0)+"%"}</div><div class="d">Diferença percentual média de ganho sobre os produtos do estoque.</div></div>
+      <div class="stat${alerts.outOfStock?" bad":""}"><div class="k">Sem estoque (Ruptura)</div><div class="v">${alerts.outOfStock}</div><div class="d">Produtos totalmente esgotados que precisam de reposição urgente.</div></div>
+      <div class="stat${alerts.lowStock?" warn":""}"><div class="k">Estoque baixo</div><div class="v">${alerts.lowStock}</div><div class="d">Produtos que atingiram ou estão abaixo da quantidade mínima definida.</div></div>
+      <div class="stat${expired?" bad":""}"><div class="k">Vencidos</div><div class="v">${expired}</div><div class="d">Produtos fora do prazo de validade que devem ser retirados de venda.</div></div>
+      <div class="stat${soon?" warn":""}"><div class="k">A vencer</div><div class="v">${soon}</div><div class="d">Produtos que expiram nos próximos dias e precisam ser vendidos logo.</div></div>
+      <div class="stat"><div class="k">Giro (14 dias)</div><div class="v">${turnover.toFixed(2)}×</div><div class="d">Mede o ritmo das vendas: quantas vezes o estoque girou nos últimos 14 dias.</div></div>
     </div>
 
     <div class="dash-section">
@@ -160,7 +158,7 @@ function stockSectionHtml(){
     <div class="dash-section">
       <div class="sectitle">Cobertura crítica (≤14 dias)</div>
       <div class="dash-note">No ritmo atual de vendas, o estoque desses produtos acaba em breve</div>
-      ${critical.length ? nameValueListHtml(critical, r=>`${r.days===0?"hoje":r.days+"d"}`, "warn") : '<div class="empty-list">Nenhum produto em risco de ruptura no momento.</div>'}
+      ${critical.length ? nameValueListHtml(critical, r=>`${r.days===0?"hoje":r.days+"d"}`, "warn") : '<div class="empty-list">Nenhum produto em risco de esgotar no momento.</div>'}
     </div>
 
     <div class="dash-section">

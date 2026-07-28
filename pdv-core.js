@@ -141,6 +141,53 @@
     return { open: sess(c.open), history };
   }
 
+  function sanitizeCreditoClientes(list) {
+    if (!Array.isArray(list)) return [];
+    const seen = new Set(), out = [];
+    list.forEach(c => {
+      if (!c || typeof c !== "object") return;
+      const id = String(c.id || "").trim();
+      const nome = String(c.nome || "").trim();
+      if (!id || !nome || seen.has(id)) return;
+      seen.add(id);
+      out.push({
+        id,
+        nome,
+        cpf: String(c.cpf || "").trim(),
+        telefone: String(c.telefone || "").trim(),
+        limite_total: round2(Math.max(0, Number(c.limite_total) || 0)),
+        saldo_devedor_atual: round2(Math.max(0, Number(c.saldo_devedor_atual) || 0)),
+        status: ["ATIVO", "BLOQUEADO", "INATIVO"].includes(c.status) ? c.status : "ATIVO",
+        permite_fiado: c.permite_fiado === true
+      });
+    });
+    return out;
+  }
+
+  function sanitizeCreditoContas(list) {
+    if (!Array.isArray(list)) return [];
+    const seen = new Set(), out = [];
+    list.forEach(c => {
+      if (!c || typeof c !== "object") return;
+      const id = String(c.id || "").trim();
+      const cliente_id = String(c.cliente_id || "").trim();
+      if (!id || !cliente_id || seen.has(id)) return;
+      seen.add(id);
+      out.push({
+        id,
+        venda_id: c.venda_id ? String(c.venda_id) : null,
+        cliente_id,
+        valor_original: round2(Math.max(0, Number(c.valor_original) || 0)),
+        valor_pendente: round2(Math.max(0, Number(c.valor_pendente) || 0)),
+        data_compra: String(c.data_compra || new Date().toISOString()),
+        data_vencimento: String(c.data_vencimento || "").slice(0, 10),
+        status: ["PENDENTE", "PAGO_PARCIAL", "PAGO", "ATRASADO", "RENEGOCIADO"].includes(c.status) ? c.status : "PENDENTE",
+        observacoes: String(c.observacoes || "")
+      });
+    });
+    return out;
+  }
+
   /* ---------- Pix (BR Code / EMV-MPM, Manual de Iniciação do Pix, BCB) ---------- */
   function stripAccents(s) { return String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
   /* nome/cidade do BR Code: ASCII visível, sem acentos, com limite de tamanho */
@@ -419,6 +466,7 @@
     round2, parseMoney, escapeHtml, csvCell, csvNum,
     isIsoDate, keyToIso, isoToKey, dateKey, daysUntilExp,
     sanitizeSettings, sanitizeUsers, sanitizeProducts, sanitizeSales, sanitizeCash,
+    sanitizeCreditoClientes, sanitizeCreditoContas,
     stripAccents, pixText, crc16, pixPayload,
     sessionSales, cashExpected,
     salesSummary, abcAnalysis, dailyAvgMap, daysOfStock,

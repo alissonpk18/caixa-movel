@@ -161,6 +161,34 @@ test("sanitizeCash: sessão aberta, movimentos e histórico", () => {
   assert.equal(out.history[0].salesCount, 4);
 });
 
+test("sanitizeCreditoClientes: limpa e valida campos de cliente de crédito", () => {
+  assert.deepEqual(PDV.sanitizeCreditoClientes(null), []);
+  const out = PDV.sanitizeCreditoClientes([
+    { id: "c1", nome: "  João da Silva  ", cpf: "111.222.333-44", telefone: "(11) 9999-8888", limite_total: "500", saldo_devedor_atual: "100.50", status: "ATIVO", permite_fiado: true },
+    { id: "c2", nome: "", limite_total: -10 }, // sem nome vira null / descarte
+    { id: "c3", nome: "Maria", limite_total: "1000", status: "INVALIDO", permite_fiado: "não" }
+  ]);
+  assert.equal(out.length, 2);
+  assert.equal(out[0].nome, "João da Silva");
+  assert.equal(out[0].limite_total, 500);
+  assert.equal(out[0].saldo_devedor_atual, 100.50);
+  assert.equal(out[0].permite_fiado, true);
+  assert.equal(out[1].status, "ATIVO"); // fallback de status inválido
+  assert.equal(out[1].permite_fiado, false); // "não" vira false
+});
+
+test("sanitizeCreditoContas: limpa e valida contas de crediário", () => {
+  assert.deepEqual(PDV.sanitizeCreditoContas(null), []);
+  const out = PDV.sanitizeCreditoContas([
+    { id: "ct1", cliente_id: "c1", valor_original: "150.00", valor_pendente: "50.00", data_vencimento: "2026-08-01", status: "PENDENTE" },
+    { id: "ct2", cliente_id: "", valor_original: 50 } // sem cliente_id vira descarte
+  ]);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].valor_original, 150);
+  assert.equal(out[0].valor_pendente, 50);
+  assert.equal(out[0].status, "PENDENTE");
+});
+
 /* ---------- Pix / BR Code ---------- */
 test("crc16 bate com o vetor conhecido CCITT-FALSE", () => {
   assert.equal(PDV.crc16("123456789"), "29B1");

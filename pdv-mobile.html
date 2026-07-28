@@ -121,6 +121,7 @@
         <button id="tabEstoque" class="active">Estoque</button>
         <button id="tabVendas">Vendas</button>
         <button id="tabUsuarios">Usuários</button>
+        <button id="tabFiado">Crediário</button>
       </div>
 
       <!-- ESTOQUE -->
@@ -221,6 +222,63 @@
           <div class="err" id="backupErr"></div>
         </div>
       </div>
+
+      <!-- FIADO / CREDIÁRIO -->
+      <div class="panel" id="panelFiado">
+        <div class="addbox">
+          <div class="sectitle" style="margin-top:0">Cadastrar / Editar cliente de crédito</div>
+          <input type="hidden" id="fc_id" />
+          <div class="fgroup">
+            <label for="fc_nome">Nome completo</label>
+            <input id="fc_nome" class="fld" type="text" placeholder="Ex: João da Silva" />
+          </div>
+          <div class="frow" style="display:flex;gap:10px">
+            <div class="fgroup" style="flex:1">
+              <label for="fc_cpf">CPF</label>
+              <input id="fc_cpf" class="fld" type="tel" placeholder="000.000.000-00" />
+            </div>
+            <div class="fgroup" style="flex:1">
+              <label for="fc_telefone">Telefone / WhatsApp</label>
+              <input id="fc_telefone" class="fld" type="tel" placeholder="(00) 00000-0000" />
+            </div>
+          </div>
+          <div class="frow" style="display:flex;gap:10px">
+            <div class="fgroup" style="flex:1">
+              <label for="fc_limite">Limite de crédito (R$)</label>
+              <input id="fc_limite" class="fld" type="tel" inputmode="decimal" placeholder="0,00" />
+            </div>
+            <div class="fgroup" style="flex:1">
+              <label for="fc_status">Status</label>
+              <select id="fc_status" class="fld">
+                <option value="ATIVO">Ativo</option>
+                <option value="BLOQUEADO">Bloqueado</option>
+                <option value="INATIVO">Inativo</option>
+              </select>
+            </div>
+          </div>
+          <label class="permline">
+            <input type="checkbox" id="fc_permite" checked />
+            <span>Permitir compras no fiado</span>
+          </label>
+          <div class="err" id="fc_err"></div>
+          <div style="display:flex;gap:10px;margin-top:10px">
+            <button class="btn btn-ghost" id="fc_btn_cancel" style="display:none">Cancelar</button>
+            <button class="btn btn-primary" id="fc_btn_save" style="flex:1">Cadastrar cliente</button>
+          </div>
+        </div>
+
+        <div class="sectitle" style="margin-top:20px">Clientes de crédito</div>
+        <div id="fiadoClienteList"></div>
+
+        <div class="sectitle" style="margin-top:24px">Contas a Receber</div>
+        <div class="dash-filter" id="fiadoFilter">
+          <button data-f="todos" class="active">Todas</button>
+          <button data-f="atrasado">Atrasadas</button>
+          <button data-f="hoje">Vencem hoje</button>
+          <button data-f="pendente">A vencer</button>
+        </div>
+        <div id="fiadoContaList"></div>
+      </div>
     </div>
   </section>
 
@@ -302,6 +360,7 @@
         <button data-m="dinheiro" class="active">Dinheiro</button>
         <button data-m="cartao">Cartão</button>
         <button data-m="pix">Pix</button>
+        <button data-m="fiado">Crediário</button>
       </div>
       <div class="pay-cash" id="payCashWrap">
         <label for="payReceived">Valor recebido (R$)</label>
@@ -322,9 +381,71 @@
         <button class="btn btn-ghost" id="pixCopyBtn" style="margin-bottom:4px">Copiar código Pix</button>
         <div class="err" id="pixPayErr"></div>
       </div>
+      <div id="payFiadoWrap" style="display:none">
+        <label for="fiadoSearch">Selecionar cliente de crédito</label>
+        <input id="fiadoSearch" class="fld" type="search" placeholder="Digite nome, CPF ou telefone do cliente" autocomplete="off" />
+        <div id="fiadoResults" class="addbox" style="display:none;max-height:160px;overflow-y:auto;margin-top:6px;padding:6px"></div>
+        <div id="fiadoClienteInfo" style="margin:8px 0"></div>
+        <div class="fgroup" style="margin-top:8px">
+          <label for="fiadoDueDate">Data de vencimento</label>
+          <input id="fiadoDueDate" class="fld" type="date" />
+        </div>
+        <div id="fiadoOverrideWrap" style="display:none;margin-top:10px;padding:10px;background:var(--bad-bg, rgba(239,68,68,0.1));border-radius:8px;border:1px solid var(--bad)">
+          <div style="color:var(--bad);font-weight:bold;font-size:12.5px">⚠ Requer autorização do gerente</div>
+          <div id="fiadoOverrideReason" style="font-size:12px;margin:4px 0;color:var(--txt)"></div>
+          <input id="fiadoOverridePass" type="password" class="fld" placeholder="Senha do gerente" style="margin-top:6px" />
+        </div>
+        <div class="err" id="fiadoErr"></div>
+      </div>
       <div class="mactions">
         <button class="btn btn-ghost" id="payClose">Voltar</button>
         <button class="btn btn-ok" id="payConfirm">Confirmar pagamento</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL DAR BAIXA (FIADO) ============ -->
+  <div class="modal" id="baixaModal" role="dialog" aria-modal="true" aria-labelledby="baixaTitle">
+    <div class="sheet">
+      <h3 id="baixaTitle">Receber pagamento</h3>
+      <p class="sub">Registrar baixa de parcela/fatura no fiado.</p>
+      <div id="baixaInfo" style="margin:10px 0;padding:10px;background:var(--card-bg, #f5f5f5);border-radius:8px;font-size:13px"></div>
+      <div class="fgroup">
+        <label for="baixaValor">Valor recebido (R$)</label>
+        <input id="baixaValor" class="fld" type="tel" inputmode="decimal" placeholder="0,00" />
+      </div>
+      <label>Forma de pagamento</label>
+      <div class="pay-methods" id="baixaMetodo" style="margin-top:4px">
+        <button data-m="DINHEIRO" class="active">Dinheiro</button>
+        <button data-m="PIX">Pix</button>
+        <button data-m="CARTAO">Cartão</button>
+      </div>
+      <div class="err" id="baixaErr"></div>
+      <div class="mactions">
+        <button class="btn btn-ghost" id="baixaClose">Cancelar</button>
+        <button class="btn btn-ok" id="baixaConfirm">Confirmar recebimento</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL ADIAR VENCIMENTO (FIADO) ============ -->
+  <div class="modal" id="adiarModal" role="dialog" aria-modal="true" aria-labelledby="adiarTitle">
+    <div class="sheet">
+      <h3 id="adiarTitle">Adiar vencimento</h3>
+      <p class="sub">Renegociar prazo da fatura.</p>
+      <div id="adiarInfo" style="margin:10px 0;padding:10px;background:var(--card-bg, #f5f5f5);border-radius:8px;font-size:13px"></div>
+      <div class="fgroup">
+        <label for="adiarData">Nova data de vencimento</label>
+        <input id="adiarData" class="fld" type="date" />
+      </div>
+      <div class="fgroup">
+        <label for="adiarMotivo">Motivo da alteração (Auditoria)</label>
+        <input id="adiarMotivo" class="fld" type="text" placeholder="Ex: Solicitação do cliente por atraso de salário" />
+      </div>
+      <div class="err" id="adiarErr"></div>
+      <div class="mactions">
+        <button class="btn btn-ghost" id="adiarClose">Cancelar</button>
+        <button class="btn btn-primary" id="adiarConfirm">Salvar novo prazo</button>
       </div>
     </div>
   </div>
@@ -470,6 +591,7 @@
 <script src="./js/search.js"></script>
 <script src="./js/backup.js"></script>
 <script src="./js/manager.js"></script>
+<script src="./js/fiado.js"></script>
 <script src="./js/dashboard.js"></script>
 <script src="./js/users.js"></script>
 <script src="./js/cashbox.js"></script>

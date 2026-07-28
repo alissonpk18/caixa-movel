@@ -7,7 +7,7 @@ let hasLocalStorage = false;
 try{ const k="__pdv_test__"; window.localStorage.setItem(k,"1"); window.localStorage.removeItem(k); hasLocalStorage=true; }catch(e){ hasLocalStorage=false; }
 let storageOK = hasArtifactStorage || hasLocalStorage;
 
-const DB = { users:[], products:[], sales:[], cash:{ open:null, history:[] } };
+const DB = { users:[], products:[], sales:[], cash:{ open:null, history:[] }, creditoClientes:[], creditoContas:[] };
 let settings = { lowStock:5, expWarnDays:30, pixKey:"", pixName:"", pixCity:"", storeName:"" };
 let salesFilter = todayKey();   // chave de data selecionada; null = todas
 let prodQuery = "";
@@ -74,6 +74,8 @@ const saveSales    = () => { dirty("sales");    return sset("pdv:sales", DB.sale
 const saveUsers    = () => { dirty("users");    return sset("pdv:users", DB.users); };
 const saveCash     = () => { dirty("cash");     return sset("pdv:cash", DB.cash); };
 const saveSettings = () => { dirty("settings"); return sset("pdv:settings", settings); };
+const saveCreditoClientes = () => { dirty("fiadoClientes"); return sset("pdv:creditoClientes", DB.creditoClientes); };
+const saveCreditoContas   = () => { dirty("fiadoContas");   return sset("pdv:creditoContas",   DB.creditoContas); };
 const saveSession  = () => sset("pdv:session", state.user ? {username:state.user.username, role:state.user.role, name:state.user.name} : null);
 
 async function boot(){
@@ -85,13 +87,18 @@ async function boot(){
   if(cloud){ const hint=$("loginHint"); if(hint) hint.style.display="none"; }
 
   if(hasArtifactStorage || hasLocalStorage){
-    DB.users    = sanitizeUsers(await sget("pdv:users"));
-    DB.products = sanitizeProducts(await sget("pdv:products"));
-    DB.sales    = sanitizeSales(await sget("pdv:sales"));
-    DB.cash     = sanitizeCash(await sget("pdv:cash")) || { open:null, history:[] };
+    DB.users           = sanitizeUsers(await sget("pdv:users"));
+    DB.products        = sanitizeProducts(await sget("pdv:products"));
+    DB.sales           = sanitizeSales(await sget("pdv:sales"));
+    DB.cash            = sanitizeCash(await sget("pdv:cash")) || { open:null, history:[] };
+    DB.creditoClientes = (typeof sanitizeCreditoClientes === "function" ? sanitizeCreditoClientes(await sget("pdv:creditoClientes")) : []) || [];
+    DB.creditoContas   = (typeof sanitizeCreditoContas === "function" ? sanitizeCreditoContas(await sget("pdv:creditoContas")) : []) || [];
     applySettings(await sget("pdv:settings"));
   }
   if(!Array.isArray(DB.sales)){ DB.sales = []; await saveSales(); }
+  if(!Array.isArray(DB.creditoClientes)){ DB.creditoClientes = []; await saveCreditoClientes(); }
+  if(!Array.isArray(DB.creditoContas)){ DB.creditoContas = []; await saveCreditoContas(); }
+  if(typeof syncFiadoStatusLocal === "function") syncFiadoStatusLocal();
   if(!cloud){
     /* modo 100% local: preserva o comportamento original — semeia
        usuários/estoque de demonstração e garante sempre um gerente */

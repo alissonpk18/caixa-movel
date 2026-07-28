@@ -92,7 +92,7 @@ function finalizeSale(payment){
 }
 
 /* ---------- pagamento + troco ---------- */
-const PAY_LABEL = { dinheiro:"Dinheiro", cartao:"Cartão", pix:"Pix" };
+const PAY_LABEL = { dinheiro:"Dinheiro", cartao:"Cartão", pix:"Pix", fiado:"Crediário" };
 const CARD_LABEL = { debito:"Débito", credito:"Crédito" };
 function paymentLabel(pay){
   const base=PAY_LABEL[pay.method]||pay.method||"—";
@@ -109,6 +109,7 @@ function openPay(){
   $("payCashWrap").style.display="block";
   $("payCardWrap").style.display="none";
   $("payPixWrap").style.display="none";
+  if($("payFiadoWrap")) $("payFiadoWrap").style.display="none";
   updateChange();
   $("payModal").classList.add("show");
   setTimeout(()=>{ try{ $("payReceived").focus(); }catch(e){} },120);
@@ -119,7 +120,22 @@ function selectMethod(m){
   $("payCashWrap").style.display = m==="dinheiro" ? "block" : "none";
   $("payCardWrap").style.display = m==="cartao" ? "block" : "none";
   $("payPixWrap").style.display = m==="pix" ? "block" : "none";
+  if($("payFiadoWrap")) $("payFiadoWrap").style.display = m==="fiado" ? "block" : "none";
   if(m==="pix") renderPixPay();
+  if(m==="fiado"){
+    selectedFiadoClienteId = null;
+    if($("fiadoSearch")) $("fiadoSearch").value = "";
+    if($("fiadoResults")) { $("fiadoResults").style.display = "none"; $("fiadoResults").innerHTML = ""; }
+    if($("fiadoClienteInfo")) $("fiadoClienteInfo").innerHTML = '<div style="color:var(--muted);font-size:12.5px">Nenhum cliente selecionado.</div>';
+    if($("fiadoErr")) $("fiadoErr").textContent = "";
+    if($("fiadoOverrideWrap")) $("fiadoOverrideWrap").style.display = "none";
+    if($("fiadoOverridePass")) $("fiadoOverridePass").value = "";
+    if($("fiadoDueDate")){
+      const due = new Date();
+      due.setDate(due.getDate() + 30);
+      $("fiadoDueDate").value = due.toISOString().split("T")[0];
+    }
+  }
 }
 function selectCardType(c){
   state.pay.cardType=c;
@@ -190,7 +206,7 @@ function updateChange(){
   const rec=parseMoney($("payReceived").value)||0;
   $("payChange").textContent=money(Math.max(0, round2(rec-cartTotal())));
 }
-function confirmPay(){
+async function confirmPay(){
   const total=cartTotal();
   let received=total, change=0;
   if(state.pay.method==="dinheiro"){
@@ -203,6 +219,56 @@ function confirmPay(){
     beep("bad");
     return;
   }
+
+  if(state.pay.method==="fiado"){
+    const err = $("fiadoErr");
+    if(!selectedFiadoClienteId){
+      if(err) err.textContent = "Selecione um cliente para comprar no fiado.";
+      beep("bad");
+      return;
+    }
+    const dueDate = $("fiadoDueDate") ? $("fiadoDueDate").value : "";
+    if(!dueDate){
+      if(err) err.textContent = "Informe a data de vencimento da fatura.";
+      beep("bad");
+      return;
+    }
+
+    const valid = validateFiado(selectedFiadoClienteId, total);
+    let isOverride = false;
+
+    if(!valid.ok){
+      const wrap = $("fiadoOverrideWrap");
+      const pass = $("fiadoOverridePass") ? $("fiadoOverridePass").value : "";
+
+      if(!wrap || wrap.style.display === "none"){
+        if(wrap){
+          wrap.style.display = "block";
+          if($("fiadoOverrideReason")) $("fiadoOverrideReason").textContent = valid.msg;
+        }
+        if(err) err.textContent = "Venda bloqueada. Insira a senha do gerente para liberar.";
+        beep("bad");
+        return;
+      }else{
+        const passOk = await verifyManagerPass(pass);
+        if(!passOk){
+          if(err) err.textContent = "Senha do gerente incorreta. Liberação negada.";
+          beep("bad");
+          return;
+        }
+        isOverride = true;
+      }
+    }
+
+    const res = processFiadoSale(selectedFiadoClienteId, dueDate, isOverride);
+    if(!res) return;
+
+    $("payModal").classList.remove("show");
+    showReceipt(res.sale);
+    printFiadoPromissoria(res.sale, res.cliente, res.conta);
+    return;
+  }
+
   const payment={ method:state.pay.method, received, change };
   if(state.pay.method==="cartao") payment.cardType=state.pay.cardType;
   const sale=finalizeSale(payment);
@@ -275,4 +341,38 @@ async function shareReceipt(){
   try{ await navigator.clipboard.writeText(text); toast("✓ Comprovante copiado — cole onde quiser","ok"); }
   catch(e){ toast("Não foi possível compartilhar neste navegador","bad"); }
 }
+
+function deleteSale(saleId){
+  const saleIndex = DB.sales.findIndex(s => s.id === saleId);
+  if(saleIndex === -1){
+    toast("Venda não encontrada","bad");
+    return;
+  }
+  const sale = DB.sales[saleIndex];
+
+  // Restaura o estoque localmente
+  sale.items.forEach(item => {
+    const p = findProduct(item.code);
+    if(p){
+      p.qty = p.qty + item.qty;
+    }
+  });
+
+  // Remove a venda
+  DB.sales.splice(saleIndex, 1);
+
+  // Salva localmente
+  saveProducts();
+  saveSales();
+
+  // Enfileira na nuvem
+  if(typeof cloudEnqueueSaleDeletion === "function"){
+    cloudEnqueueSaleDeletion(saleId);
+  }
+
+  // Atualiza a tela de gerência
+  renderManager();
+  toast("✓ Venda excluída e estoque estornado","ok");
+}
+
 

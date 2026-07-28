@@ -8,6 +8,7 @@ function renderManager(){
   if($("salesDate")) $("salesDate").value = salesFilter ? keyToIso(salesFilter) : "";
   if($("pix_key")){ $("pix_key").value=settings.pixKey||""; $("pix_name").value=settings.pixName||""; $("pix_city").value=settings.pixCity||""; }
   renderStock(); renderSales(); renderUsers(); renderCashHist();
+  if(typeof renderFiado === "function") renderFiado();
 }
 
 function filteredSales(){
@@ -119,6 +120,11 @@ function renderSales(){
       </div>
       <div class="items">
         ${s.items.map(i=>`<div class="it"><span>${escapeHtml(i.name)} ×${i.qty}</span><span>${money(i.price*i.qty)}</span></div>`).join("")}
+        <div class="sale-actions" style="margin-top: 12px; display: flex; justify-content: flex-end; border-top: 1px dashed var(--line); padding-top: 10px;">
+          <button class="btn btn-bad btn-inline" data-act="deletesale" data-id="${escapeHtml(s.id)}" style="min-height: 38px; font-size: 13px; border-radius: 10px;">
+            Excluir Venda
+          </button>
+        </div>
       </div>
     </div>`;
   }).join("");
