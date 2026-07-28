@@ -195,9 +195,9 @@ async function cloudPush(){
   if(cloudDirty.stock){           await cloudPushStock();           cloudDirty.stock=false; }
   if(cloudDirty.cashEvents){      await cloudPushCashEvents();      cloudDirty.cashEvents=false; }
   if(cloudDirty.settings){        await cloudPushKV("settings");     cloudDirty.settings=false; }
-  if(cloudDirty.fiadoClientes){   await cloudPushFiadoClientes();   cloudDirty.fiadoClientes=false; }
-  if(cloudDirty.fiadoContas){     await cloudPushFiadoVendas();     cloudDirty.fiadoContas=false; }
-  if(cloudDirty.fiadoPagamentos){ await cloudPushFiadoPagamentos(); cloudDirty.fiadoPagamentos=false; }
+  if(cloudDirty.fiadoClientes){   try{ await cloudPushFiadoClientes();   cloudDirty.fiadoClientes=false; }catch(e){} }
+  if(cloudDirty.fiadoContas){     try{ await cloudPushFiadoVendas();     cloudDirty.fiadoContas=false; }catch(e){} }
+  if(cloudDirty.fiadoPagamentos){ try{ await cloudPushFiadoPagamentos(); cloudDirty.fiadoPagamentos=false; }catch(e){} }
 }
 
 /* metadados (nome/preço/custo/validade) + inserção de produto novo.
@@ -505,14 +505,13 @@ async function cloudPull(){
     sbClient.from("kv").select("key,value").eq("store_id",cloudStoreId),
     sbClient.from("operators").select("username,name,role,can_add_stock,pass_hash").eq("store_id",cloudStoreId),
     sbClient.from("cash_events").select("type,at,data").eq("store_id",cloudStoreId),
-    /* opcional: bancos ainda sem a migração da função my_store_name()
-       não podem derrubar login/sincronização por causa só do nome de
-       exibição da empresa — erro aqui é tratado à parte, nunca lançado. */
+    /* opcional: bancos ainda sem a migração da função my_store_name() ou das tabelas de fiado
+       não podem derrubar login/sincronização por causa só dessas tabelas — erros aqui são tratados à parte. */
     Promise.resolve(sbClient.rpc("my_store_name")).catch(e=>({data:null, error:e})),
-    sbClient.from("credito_clientes").select("*").eq("store_id",cloudStoreId),
-    sbClient.from("credito_contas").select("*").eq("store_id",cloudStoreId)
+    Promise.resolve(sbClient.from("credito_clientes").select("*").eq("store_id",cloudStoreId)).catch(e=>({data:[], error:e})),
+    Promise.resolve(sbClient.from("credito_contas").select("*").eq("store_id",cloudStoreId)).catch(e=>({data:[], error:e}))
   ]);
-  const err = pr.error || sl.error || kv.error || ops.error || ce.error || (fcCl && fcCl.error) || (fcCt && fcCt.error);
+  const err = pr.error || sl.error || kv.error || ops.error || ce.error;
   if(err) throw err;
 
   // Chama RPC remota de sync fiado em segundo plano se disponível
