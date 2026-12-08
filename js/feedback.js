@@ -26,9 +26,12 @@ function toast(msg,type){
   clearTimeout(toastT); toastT=setTimeout(()=>t.className=t.className.replace("show","").trim(),2200);
 }
 let statusT;
-function setStatus(text,type){
-  const s=$("statusStrip"); $("statusText").textContent=text;
-  s.className=type||"";
-  if(type){ clearTimeout(statusT); statusT=setTimeout(()=>{ s.className=""; $("statusText").textContent="Pronto para ler"; },2600); }
-}
+const statusIcons={ok:"check",bad:"error",warn:"alert",loading:"loading",inactive:"alert"};
 
+function setStatus(text="Pronto para ler",type=""){
+  clearTimeout(statusT);
+  $("statusStrip").className=type;
+  $("statusText").textContent=text;
+  $("statusIcon").setAttribute("href","#pdv-icon-"+(statusIcons[type]||"check"));
+  if(type==="ok" || type==="bad" || type==="warn") statusT=setTimeout(setStatus,2600);
+}

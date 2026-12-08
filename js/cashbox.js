@@ -19,7 +19,7 @@ function renderRestockItem(p){
           <span class="si-stock">estoque atual: ${p.qty} un${p.exp?" · "+expText(p.exp):""}</span>
         </span>
       </span>
-      <span class="si-add" aria-hidden="true">+</span>
+      <span class="si-add" aria-hidden="true">${pdvIcon("plus")}</span>
     </button>`;
 }
 function pickRestockProduct(code){

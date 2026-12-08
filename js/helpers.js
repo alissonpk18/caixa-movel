@@ -12,7 +12,7 @@ if(!window.PDV){
 
 /* Versão do app — mantenha em sincronia com CACHE do sw.js.
    Aparece no canto inferior direito para confirmar visualmente a atualização. */
-const APP_VERSION = "v32";
+const APP_VERSION = "v35";
 
 /* ---------- helpers ---------- */
 const $ = (id) => document.getElementById(id);
@@ -32,3 +32,8 @@ const sanitizeSales = (list) => window.PDV.sanitizeSales(list, uid);
 const todayKey = (d=new Date()) => dateKey(d);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+
+// Os símbolos ficam no HTML para também estarem disponíveis offline.
+function pdvIcon(name, extraClass=""){
+  return `<svg class="pdv-icon ${extraClass}" aria-hidden="true"><use href="#pdv-icon-${name}"/></svg>`;
+}

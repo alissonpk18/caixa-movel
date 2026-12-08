@@ -21,15 +21,23 @@ function topbarHtml(contextLabel, userName, fallbackBold, fallbackSmall){
   return escapeHtml(fallbackBold)+"<small>"+escapeHtml(fallbackSmall)+"</small>";
 }
 
+function renderSessionHeader(){
+  const user=state.user;
+  if(!user) return;
+  const manager=user.role==="gerente";
+  const context=manager?"Gerência no caixa":"Operador";
+  $("opName").innerHTML=topbarHtml(context,user.name,user.name||"Caixa",context);
+  if(manager) $("gerName").innerHTML=topbarHtml("Gerência",user.name,"Gerência",user.name||"");
+}
+
 function enterApp(found){
   state.user=found;
   initAudio();
   saveSession();
+  renderSessionHeader();
   if(found.role==="gerente"){
-    $("gerName").innerHTML = topbarHtml("Gerência", found.name, "Gerência", found.name||"");
     show("gerente"); renderManager();
   }else{
-    $("opName").innerHTML = topbarHtml("Operador", found.name, found.name||"Caixa", "Operador");
     $("restockBtn").style.display = canAddStock(found) ? "" : "none";
     $("backToGerBtn").style.display = "none";
     clearCart();
@@ -41,7 +49,7 @@ function enterApp(found){
 /* gerência: ir para o caixa sem encerrar a sessão (mesmo usuário, mesmas permissões) */
 function enterCaixaFromManager(){
   if(!state.user || state.user.role!=="gerente") return;
-  $("opName").innerHTML = topbarHtml("Gerência no caixa", state.user.name, state.user.name||"Caixa", "Gerência no caixa");
+  renderSessionHeader();
   $("restockBtn").style.display = canAddStock(state.user) ? "" : "none";
   $("backToGerBtn").style.display = "";
   clearCart();
@@ -79,6 +87,10 @@ async function verifyPassword(user,pass){
 async function login(){
   if(login.busy) return; // evita duplo submit enquanto o hash roda
   login.busy=true;
+  const button=$("loginBtn");
+  button.disabled=true;
+  button.setAttribute("aria-busy","true");
+  button.innerHTML=pdvIcon("loading","spinner")+" Entrando…";
   try{
     const u=$("loginUser").value.trim().toLowerCase();
     const p=$("loginPass").value;
@@ -109,7 +121,12 @@ async function login(){
     $("loginErr").textContent="";
     $("loginPass").value="";
     enterApp(found);
-  }finally{ login.busy=false; }
+  }finally{
+    login.busy=false;
+    button.disabled=false;
+    button.removeAttribute("aria-busy");
+    button.textContent="Entrar";
+  }
 }
 
 async function restoreSession(){
