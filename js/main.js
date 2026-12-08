@@ -5,6 +5,7 @@
 function wire(){
   if(wire.wired) return; // nunca duplica listeners (ex.: recuperação de erro do boot)
   wire.wired=true;
+  wireModalFocus();
 
   // login
   $("loginBtn").addEventListener("click", login);
@@ -32,7 +33,12 @@ function wire(){
   // mudo
   $("muteBtn").addEventListener("click", ()=>{
     state.muted=!state.muted;
-    $("muteBtn").textContent=state.muted?"🔇":"🔊";
+    const button=$("muteBtn");
+    const label=state.muted?"Ativar som":"Silenciar som";
+    button.setAttribute("aria-pressed", String(state.muted));
+    button.setAttribute("aria-label", label);
+    button.title=label;
+    button.querySelector("use").setAttribute("href", state.muted?"#pdv-icon-volume-off":"#pdv-icon-volume");
   });
 
   // câmera fallback (só descarta a instância se ela não estiver ligando/ligada)
@@ -361,13 +367,11 @@ function wire(){
   document.addEventListener("keydown", e=>{
     if(e.key!=="Escape") return;
     if($("confirmModal").classList.contains("show")){ closeConfirm(); return; }
+    if($("manualModal").classList.contains("show")){ closeManual(); return; }
     if($("scanModal").classList.contains("show")){ closeScanModal(); return; }
-    ["payModal","receiptModal","manualModal","restockModal","cashModal","prodModal","prefsModal","baixaModal","adiarModal"].forEach(id=>{ const m=$(id); if(m && m.classList.contains("show")) m.classList.remove("show"); });
+    ["payModal","receiptModal","restockModal","cashModal","prodModal","prefsModal","baixaModal","adiarModal"].forEach(id=>{ const m=$(id); if(m && m.classList.contains("show")) m.classList.remove("show"); });
   });
 
-  // bloqueia gestos/zoom residuais
-  document.addEventListener("gesturestart", e=>e.preventDefault());
-  document.addEventListener("dblclick", e=>e.preventDefault(), {passive:false});
 }
 
 function switchTab(which){

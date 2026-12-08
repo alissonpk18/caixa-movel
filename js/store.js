@@ -50,8 +50,8 @@ async function sset(key,val){
 function markStorageFailure(){
   storageOK=false;
   const txt = (hasArtifactStorage||hasLocalStorage)
-    ? "⚠ Falha ao salvar — os dados podem não persistir neste aparelho"
-    : "⚠ Salvando só nesta sessão (armazenamento indisponível)";
+    ? "Falha ao salvar — os dados podem não persistir neste aparelho"
+    : "Salvando só nesta sessão (armazenamento indisponível)";
   [$("storageBanner"),$("storageBanner2")].forEach(b=>{ if(b){ b.textContent=txt; b.classList.add("show"); } });
 }
 

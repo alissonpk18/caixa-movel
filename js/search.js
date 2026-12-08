@@ -20,16 +20,18 @@ function searchAvailableQty(p){
 function renderSearchItem(p){
   const avail=searchAvailableQty(p);
   const out=avail<=0;
+  const inCart=state.cart.find(i=>i.code===p.code);
   return `
-    <button type="button" class="search-item${out?" out":""}" data-code="${escapeHtml(p.code)}"${out?" disabled":""}>
+    <button type="button" class="search-item${out?" out":""}${inCart?" in-cart":""}" data-code="${escapeHtml(p.code)}"${out?" disabled":""}>
       <span class="si-info">
         <span class="si-name">${escapeHtml(p.name)}</span>
         <span class="si-meta">
           <span class="si-price">${money(p.price)}</span>
           <span class="si-stock">${out?"Sem estoque disponível":avail+" un. em estoque"}</span>
+          ${inCart?`<span class="si-selected">${inCart.qty} na venda</span>`:""}
         </span>
       </span>
-      <span class="si-add" aria-hidden="true">+</span>
+      <span class="si-add" aria-hidden="true">${pdvIcon("plus")}</span>
     </button>`;
 }
 
@@ -46,9 +48,15 @@ function renderSearch(){
   $("cartEmpty").style.display="none";
   $("cartList").style.display="none";
   const results=searchProducts(searchQuery);
+  const focused=$("searchResults").contains(document.activeElement)?document.activeElement.dataset.code:null;
   $("searchResults").innerHTML = results.length
     ? results.map(renderSearchItem).join("")
-    : `<div class="cart-empty" style="display:flex"><div class="ico">🔎</div><p>Nenhum produto encontrado para "${escapeHtml(searchQuery.trim())}".</p></div>`;
+    : `<div class="search-empty">${pdvIcon("search")}<p>Nenhum produto encontrado para "${escapeHtml(searchQuery.trim())}".</p></div>`;
+  if(focused){
+    const item=Array.from($("searchResults").querySelectorAll("button")).find(b=>b.dataset.code===focused && !b.disabled);
+    if(item) item.focus({preventScroll:true});
+    else $("prodSearch2").focus({preventScroll:true});
+  }
 }
 
 function resetSearch(){

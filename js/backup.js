@@ -50,7 +50,7 @@ function cancelSale(){
   if(!state.cart.length) return;
   askConfirm("Cancelar venda","Isso vai remover todos os itens da venda atual.",()=>{
     clearCart();
-    setStatus("Venda cancelada","bad");
+    setStatus("Venda cancelada","warn");
   },"Cancelar venda");
 }
 

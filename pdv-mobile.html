@@ -2,8 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-<meta name="theme-color" content="#14181F" />
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content, viewport-fit=cover" />
+<meta name="theme-color" content="#082456" />
 <meta name="description" content="Ponto de venda mobile com leitor de código de barras, controle de estoque e relatórios." />
 <title>PDV · Caixa Rápido</title>
 
@@ -28,6 +28,30 @@
 <link rel="stylesheet" href="./css/pdv.css" />
 </head>
 <body>
+<svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="pdv-icon-register" viewBox="0 0 24 24"><rect x="3" y="13" width="18" height="8" rx="2"/><path d="M6 13V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8M8 8h8m-6 9h4"/></symbol>
+  <symbol id="pdv-icon-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7m-7 7h14"/></symbol>
+  <symbol id="pdv-icon-box" viewBox="0 0 24 24"><path d="M21 8v8a2 2 0 0 1-1 1.7l-7 4a2 2 0 0 1-2 0l-7-4A2 2 0 0 1 3 16V8a2 2 0 0 1 1-1.7l7-4a2 2 0 0 1 2 0l7 4A2 2 0 0 1 21 8ZM3.3 7 12 12l8.7-5M12 12v10M7.5 4.5l9 5.2"/></symbol>
+  <symbol id="pdv-icon-volume" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 4a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></symbol>
+  <symbol id="pdv-icon-volume-off" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Zm5 4 6 6m0-6-6 6"/></symbol>
+  <symbol id="pdv-icon-logout" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></symbol>
+  <symbol id="pdv-icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="pdv-icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="pdv-icon-camera" viewBox="0 0 24 24"><path d="M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="pdv-icon-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="pdv-icon-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></symbol>
+  <symbol id="pdv-icon-error" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></symbol>
+  <symbol id="pdv-icon-loading" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 1-9 9"/></symbol>
+  <symbol id="pdv-icon-trash" viewBox="0 0 24 24"><path d="M4 7h16m-14 0 1 14h10l1-14m-9 0V4h6v3m-5 4v6m4-6v6"/></symbol>
+  <symbol id="pdv-icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="pdv-icon-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="pdv-icon-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20m-15 5h3"/></symbol>
+  <symbol id="pdv-icon-bill" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01m12 0h.01"/></symbol>
+  <symbol id="pdv-icon-pix" viewBox="0 0 24 24"><path d="m12 2 10 10-10 10L2 12 12 2Zm-6 6 6 5 6-5m-12 8 6-5 6 5"/></symbol>
+  <symbol id="pdv-icon-credit" viewBox="0 0 24 24"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4m-4 5h4m-4 5h4m4-9h5m-5 4h5m-5 4h3"/></symbol>
+  <symbol id="pdv-icon-settings" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6"/></symbol>
+  <symbol id="pdv-icon-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M8 16v-4m5 4V7m5 9v-6"/></symbol>
+</svg>
 <div id="cloudStatusLed" style="display:none" title="Verificando conexão com a nuvem..."></div>
 <div id="verBadge" aria-hidden="true"></div>
 <div id="app">
@@ -36,7 +60,7 @@
   <section class="screen is-active" id="login">
     <div class="card">
       <div class="brand">
-        <div class="mark">P</div>
+        <div class="mark"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-register"/></svg></div>
         <div>
           <h1>PDV · Caixa Rápido</h1>
           <p>Acesso do operador e da gerência</p>
@@ -50,7 +74,7 @@
         <label for="loginPass">Senha</label>
         <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••" />
       </div>
-      <div class="login-err" id="loginErr"></div>
+      <div class="login-err" id="loginErr" role="status"></div>
       <button class="btn btn-primary" id="loginBtn">Entrar</button>
       <div class="hint" id="loginHint">
         Demonstração — gerência: <b>gerente / 1234</b><br/>caixa: <b>caixa / 1234</b>
@@ -61,33 +85,49 @@
   <!-- ============ CAIXA (OPERADOR) ============ -->
   <section class="screen" id="operador">
     <div class="topbar">
+      <div class="topbar-mark"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-register"/></svg></div>
       <div class="who" id="opName">Caixa<small>Operador</small></div>
       <div class="topbar-actions">
-        <button class="iconbtn" id="backToGerBtn" title="Voltar para a gerência" aria-label="Voltar para a gerência" style="display:none">←</button>
-        <button class="iconbtn" id="restockBtn" title="Adicionar ao estoque" style="display:none">+Estoque</button>
-        <button class="iconbtn" id="cashBtn" title="Controle de caixa">Caixa</button>
-        <button class="iconbtn" id="muteBtn" title="Som" aria-label="Ativar ou silenciar o som">🔊</button>
-        <button class="iconbtn" id="logoutOp">Sair</button>
+        <button class="iconbtn" id="backToGerBtn" title="Voltar para a gerência" aria-label="Voltar para a gerência" style="display:none"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-back"/></svg><span>Voltar</span></button>
+        <button class="iconbtn" id="restockBtn" title="Adicionar ao estoque" style="display:none"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-box"/></svg><span>Estoque</span></button>
+        <button class="iconbtn" id="cashBtn" title="Controle de caixa"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-register"/></svg><span>Caixa</span></button>
+        <button class="iconbtn" id="muteBtn" title="Silenciar som" aria-label="Silenciar som" aria-pressed="false"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-volume"/></svg><span>Som</span></button>
+        <button class="iconbtn" id="logoutOp"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-logout"/></svg><span>Sair</span></button>
       </div>
     </div>
     <div id="storageBanner"></div>
 
     <div class="searchbar">
       <div class="searchbox">
-        <span class="searchicon" aria-hidden="true">🔍</span>
-        <input id="prodSearch2" class="searchinput" type="search" inputmode="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Buscar produto por nome ou código" />
-        <button class="searchclear" id="searchClear" type="button" aria-label="Limpar busca" style="display:none">✕</button>
+        <span class="searchicon" aria-hidden="true"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-search"/></svg></span>
+        <input id="prodSearch2" class="searchinput" type="search" inputmode="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="Buscar produto por nome ou código de barras" placeholder="Nome ou código de barras" />
+        <button class="searchclear" id="searchClear" type="button" aria-label="Limpar busca" style="display:none"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-close"/></svg></button>
       </div>
-      <button class="searchscanbtn" id="openScanBtn" title="Ler código de barras" aria-label="Ler código de barras">📷</button>
+      <button class="searchscanbtn" id="openScanBtn" title="Ler código de barras" aria-label="Ler código de barras"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-camera"/></svg></button>
     </div>
 
-    <div id="statusStrip" role="status" aria-live="polite"><span class="dot"></span><span id="statusText">Pronto para ler</span></div>
+    <div id="statusStrip" role="status" aria-live="polite"><svg class="pdv-icon" aria-hidden="true"><use id="statusIcon" href="#pdv-icon-check"/></svg><span id="statusText">Pronto para ler</span></div>
 
-    <div class="cart" id="cartScroll">
+    <div class="cart" id="cartScroll" role="region" aria-label="Itens da venda e resultados da busca" tabindex="0">
       <div id="searchResults" class="search-results" style="display:none"></div>
       <div class="cart-empty" id="cartEmpty">
-        <div class="ico">🛒</div>
-        <p>Nenhum item na venda. Busque ou leia um produto para começar.</p>
+        <svg class="cart-illustration" viewBox="0 0 208 164" aria-hidden="true">
+          <circle cx="104" cy="80" r="67" fill="#EAF2FF"/>
+          <circle cx="104" cy="80" r="55" fill="#DFEBFF"/>
+          <ellipse cx="108" cy="142" rx="50" ry="6" fill="#CCDFFF"/>
+          <g fill="none" stroke="#92B9F9" stroke-width="3" stroke-linecap="round">
+            <path d="M36 48v14m-7-7h14m131 43v12m-6-6h12m-20-70v10m-5-5h10"/>
+            <circle cx="42" cy="110" r="3"/><circle cx="176" cy="65" r="3"/>
+          </g>
+          <g stroke="#0758D9" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M66 64h87l-12 37H78Z" fill="white"/>
+            <path d="M49 51h13l19 62h57" fill="none"/>
+            <path d="M92 76l4 13m17-13v13m21-13-4 13" stroke="#92B9F9" fill="none"/>
+            <circle cx="88" cy="126" r="6" fill="#0758D9"/><circle cx="131" cy="126" r="6" fill="#0758D9"/>
+          </g>
+        </svg>
+        <h2>Nenhum item na venda</h2>
+        <p>Busque um produto ou leia o código de barras para começar.</p>
       </div>
       <div id="cartList"></div>
     </div>
@@ -98,8 +138,8 @@
         <div id="cartTotal">R$ 0,00</div>
       </div>
       <div class="actions">
-        <button class="btn btn-bad" id="cancelBtn" disabled>Cancelar</button>
-        <button class="btn btn-ok" id="finalizeBtn" disabled>Finalizar venda</button>
+        <button class="btn btn-bad" id="cancelBtn" disabled><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-close"/></svg><span>Cancelar</span></button>
+        <button class="btn btn-ok" id="finalizeBtn" disabled><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-check"/></svg><span>Finalizar venda</span></button>
       </div>
     </div>
   </section>
@@ -107,11 +147,12 @@
   <!-- ============ GERÊNCIA ============ -->
   <section class="screen" id="gerente">
     <div class="topbar">
+      <div class="topbar-mark"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-register"/></svg></div>
       <div class="who" id="gerName">Gerência<small>Estoque e resumo</small></div>
       <div class="topbar-actions">
-        <button class="iconbtn" id="goCaixaBtn" title="Ir para o caixa">Caixa</button>
-        <button class="iconbtn" id="goDashBtn" title="Indicadores">Indicadores</button>
-        <button class="iconbtn" id="logoutGer">Sair</button>
+        <button class="iconbtn" id="goCaixaBtn" title="Ir para o caixa"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-register"/></svg><span>Caixa</span></button>
+        <button class="iconbtn" id="goDashBtn" title="Indicadores"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-chart"/></svg><span>Indicadores</span></button>
+        <button class="iconbtn" id="logoutGer"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-logout"/></svg><span>Sair</span></button>
       </div>
     </div>
     <div id="storageBanner2"></div>
@@ -128,12 +169,12 @@
       <div class="panel is-active" id="panelEstoque">
         <div class="panel-head">
           <div class="sectitle">Produtos no estoque</div>
-          <button class="gearbtn" id="prefsBtn" title="Preferências de estoque" aria-label="Preferências de estoque">⚙️</button>
+          <button class="gearbtn" id="prefsBtn" title="Preferências de estoque" aria-label="Preferências de estoque"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-settings"/></svg></button>
           <div class="grow"></div>
           <button class="btn btn-primary btn-inline" id="newProdBtn">+ Novo Produto</button>
         </div>
         <div class="stock-tools">
-          <input id="prodSearch" class="prod-search" type="search" placeholder="Buscar por nome ou código" />
+          <input id="prodSearch" class="prod-search" type="search" aria-label="Buscar por nome ou código" aria-label="Buscar produto por nome ou código" placeholder="Nome ou código" />
           <select id="prodSort" class="prod-sort" title="Ordenar" aria-label="Ordenar">
             <option value="name-asc">Nome A-Z</option>
             <option value="name-desc">Nome Z-A</option>
@@ -158,9 +199,9 @@
         <div class="addbox">
           <div class="sectitle" style="margin-top:0">Recebimento Pix</div>
           <div class="grid">
-            <input class="full" id="pix_key" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Chave Pix (CPF, e-mail, telefone ou aleatória)" />
-            <input id="pix_name" type="text" maxlength="25" placeholder="Nome do recebedor" />
-            <input id="pix_city" type="text" maxlength="15" placeholder="Cidade" />
+            <input class="full" id="pix_key" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Chave Pix (CPF, e-mail, telefone ou aleatória)" aria-label="Chave Pix" placeholder="Chave Pix" />
+            <input id="pix_name" type="text" maxlength="25" aria-label="Nome do recebedor" aria-label="Nome do recebedor" placeholder="Recebedor" />
+            <input id="pix_city" type="text" maxlength="15" aria-label="Cidade" placeholder="Cidade" />
           </div>
           <div class="err" id="pix_err"></div>
           <button class="btn btn-primary" id="pixSaveBtn" style="margin-top:10px">Salvar Pix</button>
@@ -168,7 +209,7 @@
 
         <div class="sectitle">Vendas</div>
         <div class="sales-filter">
-          <input type="date" id="salesDate" />
+          <input type="date" id="salesDate" aria-label="Data das vendas" />
           <button class="btn btn-ghost" id="salesAll">Todas</button>
           <button class="btn btn-ghost" id="exportCsv">Exportar CSV</button>
         </div>
@@ -192,9 +233,9 @@
         <div class="addbox" id="userAddBox">
           <div class="sectitle" style="margin-top:0">Cadastrar usuário</div>
           <div class="grid">
-            <input class="full" id="nu_name" type="text" placeholder="Nome (ex: Caixa 2)" />
-            <input id="nu_user" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Usuário (login)" />
-            <input id="nu_pass" type="text" autocomplete="off" placeholder="Senha" />
+            <input class="full" id="nu_name" type="text" aria-label="Nome (ex: Caixa 2)" aria-label="Nome do usuário" placeholder="Nome do usuário" />
+            <input id="nu_user" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Usuário (login)" placeholder="Usuário (login)" />
+            <input id="nu_pass" type="text" autocomplete="off" aria-label="Senha" placeholder="Senha" />
             <select id="nu_role" class="full" aria-label="Perfil do usuário">
               <option value="operador">Caixa (operador)</option>
               <option value="gerente">Gerência</option>
@@ -285,9 +326,10 @@
   <!-- ============ INDICADORES (dashboard gerencial) ============ -->
   <section class="screen" id="indicadores">
     <div class="topbar">
+      <div class="topbar-mark"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-chart"/></svg></div>
       <div class="who" id="dashTitle">Indicadores<small>Análises para decisão</small></div>
       <div class="grow"></div>
-      <button class="iconbtn" id="dashBackBtn">Voltar</button>
+      <button class="iconbtn" id="dashBackBtn"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-back"/></svg><span>Voltar</span></button>
     </div>
     <div class="mscroll">
       <div class="sectitle">Hoje</div>
@@ -315,10 +357,10 @@
       <div class="scanwrap">
         <div id="reader"></div>
         <div class="reticle"><div class="frame"></div><div class="laser"></div></div>
-        <div class="scan-hint">Aproxime o código de barras do quadro</div>
+        <div class="scan-hint" id="scanStatus" role="status"></div>
         <div id="scanFallback">
-          <div class="ico">📷</div>
-          <p id="fallbackMsg">Câmera indisponível. Use o teclado para digitar o código do produto.</p>
+          <div class="ico"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-camera"/></svg></div>
+          <p id="fallbackMsg" role="status">Câmera indisponível. Use o teclado para digitar o código do produto.</p>
           <div class="row">
             <button class="btn btn-primary" id="manualBtn2">Digitar código</button>
             <button class="btn btn-ghost" id="retryCam">Tentar câmera</button>
@@ -337,11 +379,11 @@
       <h3 id="manualTitle">Digitar código</h3>
       <p class="sub">Use quando o código não for lido pela câmera.</p>
       <div id="manualDisplay" class="empty">código do produto</div>
-      <div class="keypad" id="keypad">
+      <div class="keypad" id="keypad" role="group" aria-label="Teclado numérico">
         <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
         <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
         <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
-        <button class="k-back" data-k="back">⌫</button><button data-k="0">0</button><button data-k="clear">C</button>
+        <button class="k-back" data-k="back" aria-label="Apagar último dígito">⌫</button><button data-k="0">0</button><button data-k="clear" aria-label="Limpar código">C</button>
       </div>
       <div class="mactions">
         <button class="btn btn-ghost" id="manualClose">Fechar</button>
@@ -356,17 +398,17 @@
       <h3 id="payTitle">Pagamento</h3>
       <p class="sub">Total a receber</p>
       <div class="pay-total" id="payTotal">R$ 0,00</div>
-      <div class="pay-methods" id="payMethods">
-        <button data-m="dinheiro" class="active">Dinheiro</button>
-        <button data-m="cartao">Cartão</button>
-        <button data-m="pix">Pix</button>
-        <button data-m="fiado">Crediário</button>
+      <div class="pay-methods" id="payMethods" role="group" aria-label="Forma de pagamento">
+        <button data-m="dinheiro" class="active"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-bill"/></svg><span>Dinheiro</span></button>
+        <button data-m="cartao"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-card"/></svg><span>Cartão</span></button>
+        <button data-m="pix"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-pix"/></svg><span>Pix</span></button>
+        <button data-m="fiado"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-credit"/></svg><span>Crediário</span></button>
       </div>
       <div class="pay-cash fgroup">
         <label for="payDiscount">Desconto opcional (%)</label>
-        <div style="position:relative">
-          <input id="payDiscount" type="text" inputmode="decimal" placeholder="0" aria-describedby="payDiscountErr" style="padding-right:44px" />
-          <span aria-hidden="true" style="position:absolute;right:16px;top:50%;transform:translateY(-50%);pointer-events:none;font-weight:800;color:var(--muted)">%</span>
+        <div class="input-affix">
+          <input id="payDiscount" type="text" inputmode="decimal" placeholder="0" aria-describedby="payDiscountErr" />
+          <span aria-hidden="true">%</span>
         </div>
         <div class="err" id="payDiscountErr" aria-live="polite"></div>
       </div>
@@ -377,7 +419,7 @@
       </div>
       <div id="payCardWrap" style="display:none">
         <label>Tipo do cartão</label>
-        <div class="pay-cardtype" id="payCardType">
+        <div class="pay-cardtype" id="payCardType" role="group" aria-label="Tipo do cartão">
           <button data-c="debito">Débito</button>
           <button data-c="credito">Crédito</button>
         </div>
@@ -388,6 +430,7 @@
         <div id="pixCode" style="font-family:var(--mono);font-size:10.5px;word-break:break-all;color:var(--muted);max-height:52px;overflow-y:auto;margin-bottom:8px;-webkit-user-select:text;user-select:text"></div>
         <button class="btn btn-ghost" id="pixCopyBtn" style="margin-bottom:4px">Copiar código Pix</button>
       </div>
+      <p class="pix-external" id="pixExternal" hidden><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-alert"/></svg>Confirme após receber o Pix por fora do caixa.</p>
       <div id="payFiadoWrap" style="display:none">
         <label for="fiadoSearch">Selecionar cliente de crédito</label>
         <input id="fiadoSearch" class="fld" type="search" placeholder="Digite nome, CPF ou telefone do cliente" autocomplete="off" />
@@ -398,9 +441,9 @@
           <input id="fiadoDueDate" class="fld" type="date" />
         </div>
         <div id="fiadoOverrideWrap" style="display:none;margin-top:10px;padding:10px;background:var(--bad-bg, rgba(239,68,68,0.1));border-radius:8px;border:1px solid var(--bad)">
-          <div style="color:var(--bad);font-weight:bold;font-size:12.5px">⚠ Requer autorização do gerente</div>
+          <div style="color:var(--bad);font-weight:bold;font-size:12.5px"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-alert"/></svg> Requer autorização do gerente</div>
           <div id="fiadoOverrideReason" style="font-size:12px;margin:4px 0;color:var(--txt)"></div>
-          <input id="fiadoOverridePass" type="password" class="fld" placeholder="Senha do gerente" style="margin-top:6px" />
+          <input id="fiadoOverridePass" type="password" class="fld" aria-label="Senha do gerente" placeholder="Senha do gerente" style="margin-top:6px" />
         </div>
         <div class="err" id="fiadoErr"></div>
       </div>
@@ -423,9 +466,9 @@
       </div>
       <label>Forma de pagamento</label>
       <div class="pay-methods" id="baixaMetodo" style="margin-top:4px">
-        <button data-m="DINHEIRO" class="active">Dinheiro</button>
-        <button data-m="PIX">Pix</button>
-        <button data-m="CARTAO">Cartão</button>
+        <button data-m="DINHEIRO" class="active"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-bill"/></svg><span>Dinheiro</span></button>
+        <button data-m="PIX"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-pix"/></svg><span>Pix</span></button>
+        <button data-m="CARTAO"><svg class="pdv-icon" aria-hidden="true"><use href="#pdv-icon-card"/></svg><span>Cartão</span></button>
       </div>
       <div class="err" id="baixaErr"></div>
       <div class="mactions">
@@ -476,10 +519,10 @@
     <div class="sheet">
       <h3 id="restockTitle">Adicionar ao estoque</h3>
       <p class="sub">Busque por nome ou código do produto e informe quanto entrar no estoque.</p>
-      <input id="rs_code" class="fld" type="text" inputmode="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Nome ou código de barras" />
+      <input id="rs_code" class="fld" type="text" inputmode="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="Nome ou código de barras" placeholder="Nome ou código de barras" />
       <div class="found" id="rs_found"></div>
       <div class="search-results" id="rs_results" style="display:none;max-height:38vh;overflow-y:auto;margin-bottom:10px"></div>
-      <input id="rs_qty" class="fld" type="tel" inputmode="numeric" autocomplete="off" placeholder="Quantidade a adicionar" />
+      <input id="rs_qty" class="fld" type="tel" inputmode="numeric" autocomplete="off" aria-label="Quantidade a adicionar" placeholder="Quantidade a adicionar" />
       <label for="rs_exp" style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin:0 2px 5px">Validade da entrada (opcional)</label>
       <input id="rs_exp" class="fld" type="date" autocomplete="off" />
       <div class="err" id="rs_err"></div>
@@ -507,7 +550,7 @@
       <div id="cashOpen" style="display:none">
         <p class="sub" id="cashInfo"></p>
         <div class="receipt" id="cashSummary" style="max-height:34vh"></div>
-        <input id="cash_mov" class="fld" type="tel" inputmode="decimal" autocomplete="off" placeholder="Valor da sangria / reforço (R$)" />
+        <input id="cash_mov" class="fld" type="tel" inputmode="decimal" autocomplete="off" aria-label="Valor da sangria / reforço (R$)" placeholder="Valor da sangria / reforço (R$)" />
         <div class="err" id="cash_err2"></div>
         <div class="mactions">
           <button class="btn btn-bad" id="cashSangria">Sangria −</button>
@@ -538,11 +581,11 @@
       <h3 id="prodModalTitle">Novo produto</h3>
       <p class="sub" id="prodModalSub">Preencha os dados do produto.</p>
       <div class="grid">
-        <input class="full" id="np_code" type="tel" inputmode="numeric" placeholder="Código de barras" />
-        <input class="full" id="np_name" type="text" placeholder="Nome do produto" />
-        <input id="np_price" type="tel" inputmode="decimal" placeholder="Preço (R$)" />
-        <input id="np_qty" type="tel" inputmode="numeric" placeholder="Quantidade" />
-        <input class="full" id="np_cost" type="tel" inputmode="decimal" placeholder="Custo (R$) — opcional, para ver a margem" />
+        <input class="full" id="np_code" type="tel" inputmode="numeric" aria-label="Código de barras" placeholder="Código de barras" />
+        <input class="full" id="np_name" type="text" aria-label="Nome do produto" placeholder="Nome do produto" />
+        <input id="np_price" type="tel" inputmode="decimal" aria-label="Preço (R$)" placeholder="Preço (R$)" />
+        <input id="np_qty" type="tel" inputmode="numeric" aria-label="Quantidade" placeholder="Quantidade" />
+        <input class="full" id="np_cost" type="tel" inputmode="decimal" aria-label="Custo (R$) — opcional, para ver a margem" placeholder="Custo (R$) — opcional, para ver a margem" />
       </div>
       <div class="exp-edit" style="margin-top:10px">
         <label for="np_exp">Validade (opcional)</label>
@@ -562,8 +605,8 @@
     <div class="sheet">
       <h3 id="prefsTitle">Preferências</h3>
       <p class="sub">Alertas de estoque e validade. Valem para toda a loja.</p>
-      <div class="lowcfg">Alerta de estoque baixo em ≤ <input id="lowThreshold" type="tel" inputmode="numeric" value="5" /> un</div>
-      <div class="lowcfg">Avisar validade a partir de <input id="expThreshold" type="tel" inputmode="numeric" value="30" /> dias antes</div>
+      <div class="lowcfg">Alerta de estoque baixo em ≤ <input id="lowThreshold" aria-label="Limite de estoque baixo em unidades" type="tel" inputmode="numeric" value="5" /> un</div>
+      <div class="lowcfg">Avisar validade a partir de <input id="expThreshold" aria-label="Antecedência do aviso de validade em dias" type="tel" inputmode="numeric" value="30" /> dias antes</div>
       <div class="mactions">
         <button class="btn btn-ghost" id="prefsClose">Fechar</button>
       </div>

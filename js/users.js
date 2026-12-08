@@ -42,7 +42,7 @@ function renderUsers(){
           <div class="uname">${escapeHtml(u.name||u.username)}${roleTag}</div>
           <div class="umeta">@${escapeHtml(u.username)}</div>
         </div>
-        ${managed?"":`<button class="prow-del" data-act="deluser" title="Excluir usuário" ${lockDel?"disabled style=\"opacity:.35;pointer-events:none\"":""}>✕</button>`}
+        ${managed?"":`<button class="prow-del" data-act="deluser" title="Excluir usuário" aria-label="Excluir ${escapeHtml(u.name||u.username)}" ${lockDel?"disabled style=\"opacity:.35;pointer-events:none\"":""}>${pdvIcon("trash")}</button>`}
       </div>
       ${perm}
     </div>`;

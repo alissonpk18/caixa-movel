@@ -20,6 +20,8 @@ function startScanner(){
   $("scanFallback").classList.remove("show");
   if(state.scanReady || state.scanStarting) return;
   state.scanStarting=true;
+  $("scanStatus").dataset.state="loading";
+  $("scanStatus").innerHTML=pdvIcon("loading","spinner")+" Iniciando câmera…";
 
   // espera um stop pendente terminar antes de religar (corrida logout→login rápido)
   (state.scanStopping || Promise.resolve()).then(()=>{
@@ -27,7 +29,7 @@ function startScanner(){
     // 1ª escolha: BarcodeDetector nativo (rápido, sem dependência externa);
     // 2ª: html5-qrcode do CDN; 3ª: teclado manual.
     startNativeScanner().catch(err=>{
-      if(isDeniedErr(err)){ state.scanStarting=false; showFallback("Permissão de câmera negada. Digite o código manualmente."); return; }
+      if(isDeniedErr(err)){ state.scanStarting=false; showFallback("Permissão de câmera negada. Digite o código manualmente.","warn"); return; }
       startLibScanner();
     });
   });
@@ -57,6 +59,7 @@ async function startNativeScanner(){
   };
   tick();
   state.scanReady=true; state.scanStarting=false;
+  showScannerReady();
   // se o usuário saiu do caixa enquanto a câmera abria, desliga na hora
   if(!$("operador").classList.contains("is-active")) stopScanner();
 }
@@ -83,15 +86,23 @@ function startLibScanner(){
     ()=>{}
   ).then(()=>{
     state.scanReady=true; state.scanStarting=false;
+    showScannerReady();
     if(!$("operador").classList.contains("is-active")) stopScanner();
   }).catch(err=>{
     state.scanStarting=false;
-    showFallback(isDeniedErr(err) ? "Permissão de câmera negada. Digite o código manualmente." : "Câmera indisponível. Digite o código manualmente.");
+    if(isDeniedErr(err)) showFallback("Permissão de câmera negada. Digite o código manualmente.","warn");
+    else showFallback();
   });
 }
-function showFallback(msg){
+function showScannerReady(){
+  $("scanStatus").dataset.state="ready";
+  $("scanStatus").innerHTML=pdvIcon("check")+" Aproxime o código de barras do quadro";
+}
+function showFallback(msg, kind="inactive"){
+  $("scanStatus").textContent="";
   state.scanReady=false;
   $("fallbackMsg").textContent=msg||"Câmera indisponível. Digite o código manualmente.";
+  $("scanFallback").dataset.state=kind;
   $("scanFallback").classList.add("show");
 }
 function stopScanner(){

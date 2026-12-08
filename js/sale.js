@@ -18,7 +18,7 @@ function addByCode(rawCode){
   else{ state.cart.push({ code:prod.code, name:prod.name, price:prod.price, qty:1 }); }
 
   setStatus("Adicionado: "+prod.name,"ok"); beep("ok");
-  renderCart(true);
+  renderCart(code);
 }
 
 function changeQty(code,delta){
@@ -36,23 +36,24 @@ function clearCart(){ state.cart=[]; renderCart(); }
 function cartTotal(){ return round2(state.cart.reduce((s,i)=>s+i.price*i.qty,0)); }
 function cartCount(){ return state.cart.reduce((s,i)=>s+i.qty,0); }
 
-function renderCart(flash){
+function renderCart(addedCode){
   const list=$("cartList"), empty=$("cartEmpty");
   const has=state.cart.length>0;
   empty.style.display = has ? "none" : "flex";
+  const focused=list.contains(document.activeElement)?document.activeElement.dataset:null;
   list.innerHTML = state.cart.map(i=>`
-    <div class="line">
+    <div class="line${i.code===addedCode?" added":""}">
       <div class="info">
         <div class="name">${escapeHtml(i.name)}</div>
         <div class="unit">${money(i.price)} cada</div>
       </div>
       <div class="qtybox">
-        <button data-act="minus" data-code="${escapeHtml(i.code)}">−</button>
+        <button data-act="minus" data-code="${escapeHtml(i.code)}" aria-label="Diminuir quantidade de ${escapeHtml(i.name)}">${pdvIcon("minus")}</button>
         <div class="q">${i.qty}</div>
-        <button data-act="plus" data-code="${escapeHtml(i.code)}">+</button>
+        <button data-act="plus" data-code="${escapeHtml(i.code)}" aria-label="Aumentar quantidade de ${escapeHtml(i.name)}">${pdvIcon("plus")}</button>
       </div>
       <div class="lt">${money(i.price*i.qty)}</div>
-      <button class="del" data-act="del" data-code="${escapeHtml(i.code)}">✕</button>
+      <button class="del" data-act="del" data-code="${escapeHtml(i.code)}" aria-label="Remover ${escapeHtml(i.name)}">${pdvIcon("trash")}</button>
     </div>`).join("");
 
   const total=cartTotal();
@@ -61,9 +62,13 @@ function renderCart(flash){
   $("finalizeBtn").disabled=!has;
   $("cancelBtn").disabled=!has;
 
-  if(flash && !reduceMotion){
+  if(focused){
+    const sameControl=Array.from(list.querySelectorAll("button")).find(b=>b.dataset.act===focused.act && b.dataset.code===focused.code);
+    (sameControl || list.querySelector("button") || $("prodSearch2")).focus({preventScroll:true});
+  }
+  if(addedCode && !reduceMotion){
     const t=$("cartTotal"); t.classList.add("flash");
-    setTimeout(()=>t.classList.remove("flash"),300);
+    setTimeout(()=>t.classList.remove("flash"),200);
     $("cartScroll").scrollTop=$("cartScroll").scrollHeight;
   }
 }
@@ -119,17 +124,25 @@ function updatePayDiscount(){
   updateChange();
   if(state.pay.method==="pix") renderPixPay();
 }
+function updatePaymentSelection(group, key, value){
+  $(group).querySelectorAll("button").forEach(button=>{
+    const selected=button.dataset[key]===value;
+    button.classList.toggle("active",selected);
+    button.setAttribute("aria-pressed",String(selected));
+  });
+}
 function openPay(){
   if(!state.cart.length) return;
   state.pay={ method:"dinheiro", cardType:null };
   $("payDiscount").value="";
-  $("payMethods").querySelectorAll("button").forEach(b=>b.classList.toggle("active", b.dataset.m==="dinheiro"));
-  $("payCardType").querySelectorAll("button").forEach(b=>b.classList.remove("active"));
+  updatePaymentSelection("payMethods","m","dinheiro");
+  updatePaymentSelection("payCardType","c",null);
   $("payCardErr").textContent="";
   $("payReceived").value="";
   $("payCashWrap").style.display="block";
   $("payCardWrap").style.display="none";
   $("payPixWrap").style.display="none";
+  $("pixExternal").hidden=true;
   if($("payFiadoWrap")) $("payFiadoWrap").style.display="none";
   updatePayDiscount();
   $("payModal").classList.add("show");
@@ -137,10 +150,11 @@ function openPay(){
 }
 function selectMethod(m){
   state.pay.method=m;
-  $("payMethods").querySelectorAll("button").forEach(b=>b.classList.toggle("active", b.dataset.m===m));
+  updatePaymentSelection("payMethods","m",m);
   $("payCashWrap").style.display = m==="dinheiro" ? "block" : "none";
   $("payCardWrap").style.display = m==="cartao" ? "block" : "none";
   $("payPixWrap").style.display = "none";
+  $("pixExternal").hidden=true;
   if($("payFiadoWrap")) $("payFiadoWrap").style.display = m==="fiado" ? "block" : "none";
   if(m==="pix") renderPixPay();
   if(m==="fiado"){
@@ -160,7 +174,7 @@ function selectMethod(m){
 }
 function selectCardType(c){
   state.pay.cardType=c;
-  $("payCardType").querySelectorAll("button").forEach(b=>b.classList.toggle("active", b.dataset.c===c));
+  updatePaymentSelection("payCardType","c",c);
   $("payCardErr").textContent="";
 }
 
@@ -170,9 +184,14 @@ function renderPixPay(){
   wrap.style.display="none";
   qrEl.innerHTML=""; codeEl.textContent=""; state.pay.pixCode="";
   const discount=readPayDiscount();
-  if(discount===null || !settings.pixKey || !settings.pixName) return;
+  const external=$("pixExternal");
+  external.hidden=true;
+  if(discount===null) return;
+  external.hidden=false;
+  if(!settings.pixKey || !settings.pixName) return;
   const payload=pixPayload({ key:settings.pixKey, name:settings.pixName, city:settings.pixCity, amount:round2(cartTotal()-discount) });
   if(!payload) return;
+  external.hidden=true;
   state.pay.pixCode=payload;
   codeEl.textContent=payload;
   wrap.style.display="block";
@@ -180,8 +199,6 @@ function renderPixPay(){
     try{
       const qr=qrcode(0,"M"); qr.addData(payload); qr.make();
       qrEl.innerHTML=qr.createSvgTag({cellSize:3,margin:3,scalable:true});
-      const svg=qrEl.querySelector("svg");
-      if(svg){ svg.style.width="min(52vw,210px)"; svg.style.height="auto"; svg.style.background="#fff"; svg.style.borderRadius="10px"; }
     }catch(e){ /* sem QR: o copia e cola continua disponível */ }
   }
 }

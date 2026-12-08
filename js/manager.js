@@ -39,8 +39,8 @@ function expText(iso){
   const d=daysUntilExp(iso);
   if(d===null) return "Sem validade";
   const br=isoToBr(iso);
-  if(d<0)   return "⚠ Vencido há "+(-d)+" "+(-d===1?"dia":"dias")+" ("+br+")";
-  if(d===0) return "⚠ Vence hoje ("+br+")";
+  if(d<0)   return "Vencido há "+(-d)+" "+(-d===1?"dia":"dias")+" ("+br+")";
+  if(d===0) return "Vence hoje ("+br+")";
   if(d<=settings.expWarnDays) return "⏰ Vence em "+d+" "+(d===1?"dia":"dias")+" ("+br+")";
   return "Validade: "+br;
 }
@@ -52,7 +52,7 @@ function renderExpAlert(){
   const parts=[];
   if(expired) parts.push(expired+" "+(expired===1?"produto vencido":"produtos vencidos"));
   if(soon)    parts.push(soon+" a vencer");
-  el.textContent=(expired?"⚠ ":"⏰ ")+parts.join(" · ");
+  el.innerHTML=pdvIcon("alert")+" "+escapeHtml(parts.join(" · "));
   el.className="exp-alert show "+(expired?"bad":"warn");
 }
 
@@ -83,10 +83,10 @@ function renderStock(){
     const left=daysOfStock(p.qty, avgMap[p.code]||0);
     const leftDays=Math.max(0,Math.ceil(left));
     const leftTag=(isFinite(left)&&left<=14)
-      ? ` <span class="explabel ${left<=3?"expired":"soon"}">📦 estoque p/ ~${leftDays} ${leftDays===1?"dia":"dias"}</span>`
+      ? ` <span class="explabel ${left<=3?"expired":"soon"}">${pdvIcon("box")} estoque p/ ~${leftDays} ${leftDays===1?"dia":"dias"}</span>`
       : "";
     return `
-    <div class="prow ${p.qty<=settings.lowStock?"low":""} ${ec}" data-code="${escapeHtml(p.code)}" role="button" tabindex="0" aria-label="Editar ${escapeHtml(p.name)}">
+    <div class="prow ${p.qty<=settings.lowStock?"low":""} ${ec}" data-code="${escapeHtml(p.code)}" role="button" tabindex="0" aria-description="Editar produto">
       <div class="top">
         <div class="pname">${escapeHtml(p.name)}</div>
         <div class="pprice">${money(p.price)}</div>
