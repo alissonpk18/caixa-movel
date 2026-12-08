@@ -68,13 +68,14 @@ function renderCart(flash){
   }
 }
 
-function finalizeSale(payment){
+function finalizeSale(payment, discount=0){
   if(!state.cart.length) return null;
   const sale={
     id:uid(), ts:new Date().toISOString(),
     operator: state.user ? state.user.name : "—",
     items: state.cart.map(i=>({code:i.code,name:i.name,price:i.price,qty:i.qty})),
-    total: cartTotal(),
+    total: round2(cartTotal()-discount),
+    ...(discount > 0 ? { discount } : {}),
     payment: payment || { method:"—", received:cartTotal(), change:0 }
   };
   // baixa de estoque (local, otimista — a nuvem aplica o mesmo decremento
@@ -98,10 +99,28 @@ function paymentLabel(pay){
   const base=PAY_LABEL[pay.method]||pay.method||"—";
   return (pay.method==="cartao" && pay.cardType) ? base+" ("+CARD_LABEL[pay.cardType]+")" : base;
 }
+function readPayDiscount(){
+  const value=$("payDiscount").value.trim();
+  if(!value) return 0;
+  const amount=parseMoney(value);
+  const discount=round2(amount);
+  return Number.isFinite(discount) && amount >= 0 && (discount === 0 || discount < cartTotal())
+    ? discount : null;
+}
+function updatePayDiscount(){
+  const discount=readPayDiscount();
+  const invalid=discount===null;
+  $("payDiscount").setAttribute("aria-invalid", String(invalid));
+  $("payDiscountErr").textContent=invalid ? "Informe um desconto válido e menor que o subtotal." : "";
+  $("payTotal").textContent=invalid ? "—" : money(round2(cartTotal()-discount));
+  $("payConfirm").disabled=invalid;
+  updateChange();
+  if(state.pay.method==="pix") renderPixPay();
+}
 function openPay(){
   if(!state.cart.length) return;
   state.pay={ method:"dinheiro", cardType:null };
-  $("payTotal").textContent=money(cartTotal());
+  $("payDiscount").value="";
   $("payMethods").querySelectorAll("button").forEach(b=>b.classList.toggle("active", b.dataset.m==="dinheiro"));
   $("payCardType").querySelectorAll("button").forEach(b=>b.classList.remove("active"));
   $("payCardErr").textContent="";
@@ -110,7 +129,7 @@ function openPay(){
   $("payCardWrap").style.display="none";
   $("payPixWrap").style.display="none";
   if($("payFiadoWrap")) $("payFiadoWrap").style.display="none";
-  updateChange();
+  updatePayDiscount();
   $("payModal").classList.add("show");
   setTimeout(()=>{ try{ $("payReceived").focus(); }catch(e){} },120);
 }
@@ -147,11 +166,14 @@ function selectCardType(c){
 function renderPixPay(){
   const qrEl=$("pixQr"), codeEl=$("pixCode"), err=$("pixPayErr"), copy=$("pixCopyBtn");
   qrEl.innerHTML=""; codeEl.textContent=""; err.textContent=""; copy.style.display="none";
+  state.pay.pixCode="";
+  const discount=readPayDiscount();
+  if(discount===null) return;
   if(!settings.pixKey || !settings.pixName){
     err.textContent="Chave Pix não configurada — peça à gerência (aba Vendas).";
     return;
   }
-  const payload=pixPayload({ key:settings.pixKey, name:settings.pixName, city:settings.pixCity, amount:cartTotal() });
+  const payload=pixPayload({ key:settings.pixKey, name:settings.pixName, city:settings.pixCity, amount:round2(cartTotal()-discount) });
   if(!payload){ err.textContent="Configuração Pix inválida — revise na gerência."; return; }
   state.pay.pixCode=payload;
   codeEl.textContent=payload;
@@ -204,10 +226,13 @@ function savePixConfig(){
 }
 function updateChange(){
   const rec=parseMoney($("payReceived").value)||0;
-  $("payChange").textContent=money(Math.max(0, round2(rec-cartTotal())));
+  const discount=readPayDiscount();
+  $("payChange").textContent=discount===null ? "—" : money(Math.max(0, round2(rec-cartTotal()+discount)));
 }
 async function confirmPay(){
-  const total=cartTotal();
+  const discount=readPayDiscount();
+  if(discount===null){ updatePayDiscount(); return; }
+  const total=round2(cartTotal()-discount);
   let received=total, change=0;
   if(state.pay.method==="dinheiro"){
     received=round2(parseMoney($("payReceived").value)||0);
@@ -260,7 +285,7 @@ async function confirmPay(){
       }
     }
 
-    const res = processFiadoSale(selectedFiadoClienteId, dueDate, isOverride);
+    const res = processFiadoSale(selectedFiadoClienteId, dueDate, isOverride, discount);
     if(!res) return;
 
     $("payModal").classList.remove("show");
@@ -271,7 +296,7 @@ async function confirmPay(){
 
   const payment={ method:state.pay.method, received, change };
   if(state.pay.method==="cartao") payment.cardType=state.pay.cardType;
-  const sale=finalizeSale(payment);
+  const sale=finalizeSale(payment, discount);
   $("payModal").classList.remove("show");
   if(sale) showReceipt(sale);
 }
@@ -294,7 +319,7 @@ function showReceipt(sale){
       <div class="r-sub">${t}</div>
       <div class="r-sub">Operador: ${escapeHtml(sale.operator)}</div>
     </div>
-    <div class="r-items">${lines}</div>
+    <div class="r-items">${lines}${sale.discount > 0 ? `<div class="r-it"><span>Desconto</span><span>−${money(sale.discount)}</span></div>` : ""}</div>
     <div class="r-total"><span>TOTAL</span><span>${money(sale.total)}</span></div>
     <div class="r-pay"><div class="r-it"><span>Pagamento</span><span>${escapeHtml(methodLabel)}</span></div>${payExtra}</div>
     <div class="r-foot">Obrigado pela preferência!</div>`;
@@ -326,6 +351,7 @@ function receiptText(sale){
   if(pay.method==="dinheiro") extra="\nRecebido: "+money(pay.received)+"\nTroco: "+money(pay.change);
   return "PDV · Caixa Rápido\n"+t+"\nOperador: "+sale.operator+
     "\n────────────────\n"+lines+
+    (sale.discount > 0 ? "\nDesconto: −"+money(sale.discount) : "")+
     "\n────────────────\nTOTAL "+money(sale.total)+
     "\nPagamento: "+label+extra+
     "\n\nObrigado pela preferência!";

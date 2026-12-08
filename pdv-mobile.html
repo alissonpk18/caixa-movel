@@ -362,6 +362,11 @@
         <button data-m="pix">Pix</button>
         <button data-m="fiado">Crediário</button>
       </div>
+      <div class="pay-cash fgroup">
+        <label for="payDiscount">Desconto opcional (R$)</label>
+        <input id="payDiscount" type="text" inputmode="decimal" placeholder="0,00" aria-describedby="payDiscountErr" />
+        <div class="err" id="payDiscountErr" aria-live="polite"></div>
+      </div>
       <div class="pay-cash" id="payCashWrap">
         <label for="payReceived">Valor recebido (R$)</label>
         <input id="payReceived" type="tel" inputmode="decimal" placeholder="0,00" />

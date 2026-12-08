@@ -109,6 +109,7 @@
         !isNaN(Date.parse(s.ts)) && Array.isArray(s.items) && isFinite(Number(s.total)))
       .map(s => ({
         id: String(s.id || mkId()), ts: s.ts, operator: String(s.operator || "—"), total: round2(Number(s.total)),
+        ...(Number.isFinite(Number(s.discount)) && Number(s.discount) > 0 ? { discount: round2(Number(s.discount)) } : {}),
         items: s.items.filter(i => i && typeof i === "object").map(i => ({
           code: String(i.code == null ? "" : i.code), name: String(i.name || "?"),
           price: Number(i.price) || 0, qty: Number(i.qty) || 0
