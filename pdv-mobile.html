@@ -364,7 +364,10 @@
       </div>
       <div class="pay-cash fgroup">
         <label for="payDiscount">Desconto opcional (%)</label>
-        <input id="payDiscount" type="text" inputmode="decimal" placeholder="0,00" aria-describedby="payDiscountErr" />
+        <div style="position:relative">
+          <input id="payDiscount" type="text" inputmode="decimal" placeholder="0" aria-describedby="payDiscountErr" style="padding-right:44px" />
+          <span aria-hidden="true" style="position:absolute;right:16px;top:50%;transform:translateY(-50%);pointer-events:none;font-weight:800;color:var(--muted)">%</span>
+        </div>
         <div class="err" id="payDiscountErr" aria-live="polite"></div>
       </div>
       <div class="pay-cash" id="payCashWrap">
