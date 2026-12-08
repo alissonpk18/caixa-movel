@@ -86,8 +86,8 @@ async function verifyManagerPass(plainPassword){
 }
 
 /* ---------- Finalização de Venda Fiado no PDV ---------- */
-function processFiadoSale(clienteId, dataVencimento, overrideGerente){
-  const total = cartTotal();
+function processFiadoSale(clienteId, dataVencimento, overrideGerente, discount=0){
+  const total = round2(cartTotal()-discount);
   const cliente = DB.creditoClientes.find(c => c.id === clienteId);
   if(!cliente) return null;
 
@@ -109,7 +109,7 @@ function processFiadoSale(clienteId, dataVencimento, overrideGerente){
     change: 0
   };
 
-  const sale = finalizeSale(payment);
+  const sale = finalizeSale(payment, discount);
   if(!sale) return null;
 
   // Cria o registro em contas_receber (creditoContas)

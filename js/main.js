@@ -84,6 +84,7 @@ function wire(){
   $("payMethods").addEventListener("click", e=>{ const b=e.target.closest("button"); if(b) selectMethod(b.dataset.m); });
   $("payCardType").addEventListener("click", e=>{ const b=e.target.closest("button"); if(b) selectCardType(b.dataset.c); });
   $("payReceived").addEventListener("input", updateChange);
+  $("payDiscount").addEventListener("input", updatePayDiscount);
   $("payClose").addEventListener("click", ()=>$("payModal").classList.remove("show"));
   $("payConfirm").addEventListener("click", confirmPay);
   $("payModal").addEventListener("click", e=>{ if(e.target.id==="payModal") $("payModal").classList.remove("show"); });
