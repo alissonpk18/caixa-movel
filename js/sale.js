@@ -102,16 +102,18 @@ function paymentLabel(pay){
 function readPayDiscount(){
   const value=$("payDiscount").value.trim();
   if(!value) return 0;
-  const amount=parseMoney(value);
-  const discount=round2(amount);
-  return Number.isFinite(discount) && amount >= 0 && (discount === 0 || discount < cartTotal())
-    ? discount : null;
+  if(!/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(value)) return null;
+  const percent=Number(value.replace(",", "."));
+  if(percent >= 100) return null;
+  const subtotal=cartTotal();
+  const discount=round2(subtotal*percent/100);
+  return discount === 0 || discount < subtotal ? discount : null;
 }
 function updatePayDiscount(){
   const discount=readPayDiscount();
   const invalid=discount===null;
   $("payDiscount").setAttribute("aria-invalid", String(invalid));
-  $("payDiscountErr").textContent=invalid ? "Informe um desconto válido e menor que o subtotal." : "";
+  $("payDiscountErr").textContent=invalid ? "Informe uma porcentagem válida que deixe um valor a pagar." : "";
   $("payTotal").textContent=invalid ? "—" : money(round2(cartTotal()-discount));
   $("payConfirm").disabled=invalid;
   updateChange();
