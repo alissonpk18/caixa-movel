@@ -140,7 +140,7 @@ function selectMethod(m){
   $("payMethods").querySelectorAll("button").forEach(b=>b.classList.toggle("active", b.dataset.m===m));
   $("payCashWrap").style.display = m==="dinheiro" ? "block" : "none";
   $("payCardWrap").style.display = m==="cartao" ? "block" : "none";
-  $("payPixWrap").style.display = m==="pix" ? "block" : "none";
+  $("payPixWrap").style.display = "none";
   if($("payFiadoWrap")) $("payFiadoWrap").style.display = m==="fiado" ? "block" : "none";
   if(m==="pix") renderPixPay();
   if(m==="fiado"){
@@ -166,20 +166,16 @@ function selectCardType(c){
 
 /* ---------- Pix na finalização (BR Code estático com o valor da venda) ---------- */
 function renderPixPay(){
-  const qrEl=$("pixQr"), codeEl=$("pixCode"), err=$("pixPayErr"), copy=$("pixCopyBtn");
-  qrEl.innerHTML=""; codeEl.textContent=""; err.textContent=""; copy.style.display="none";
-  state.pay.pixCode="";
+  const wrap=$("payPixWrap"), qrEl=$("pixQr"), codeEl=$("pixCode");
+  wrap.style.display="none";
+  qrEl.innerHTML=""; codeEl.textContent=""; state.pay.pixCode="";
   const discount=readPayDiscount();
-  if(discount===null) return;
-  if(!settings.pixKey || !settings.pixName){
-    err.textContent="Chave Pix não configurada — peça à gerência (aba Vendas).";
-    return;
-  }
+  if(discount===null || !settings.pixKey || !settings.pixName) return;
   const payload=pixPayload({ key:settings.pixKey, name:settings.pixName, city:settings.pixCity, amount:round2(cartTotal()-discount) });
-  if(!payload){ err.textContent="Configuração Pix inválida — revise na gerência."; return; }
+  if(!payload) return;
   state.pay.pixCode=payload;
   codeEl.textContent=payload;
-  copy.style.display="";
+  wrap.style.display="block";
   if(typeof qrcode==="function"){
     try{
       const qr=qrcode(0,"M"); qr.addData(payload); qr.make();
